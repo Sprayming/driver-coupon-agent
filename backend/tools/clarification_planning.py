@@ -305,7 +305,7 @@ def plan_tool_action(plan: ClarificationPlan) -> ToolAction | None:
     return ToolAction(tool_name=plan.tool_name, arguments=plan.known_arguments, reason=plan.reason)
 
 
-# 工具后澄清白名单（照搬 search_current_user_orders 的设计）：
+# 工具后澄清白名单：
 # 只有「列候选」型工具查完才允许让用户再确认目标，其他工具查完直接出答案。
 _POST_TOOL_CLARIFICATION_TOOLS: set[str] = {"get_coupon_status"}
 

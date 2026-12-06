@@ -20,7 +20,7 @@ from rag.planning import is_realtime_business_query, normalize_query
 
 
 KNOWLEDGE_INDEX: KnowledgeIndex | None = None
-# OrderedDict 实现 LRU：命中 move_to_end，超上限淘汰最旧（内部版是无限 dict，用户拍板加上限）。
+# OrderedDict 实现 LRU：命中 move_to_end，超上限淘汰最旧。
 RAG_RETRIEVAL_CACHE: OrderedDict[str, RetrievalCacheEntry] = OrderedDict()
 
 # Task 9：按 release 隔离的索引缓存。key=release_id，value=该 release 快照的 KnowledgeIndex。

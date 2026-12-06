@@ -1,6 +1,6 @@
 """卡券退款审批 LangGraph Workflow。
 
-和 workflows/after_sale_graph.py 对齐，但司机域是卡券退款（不是电商订单退款）：
+司机域是卡券退款：
 
 退款 Workflow 有两种：
 1. REFUND_APPROVAL_GRAPH：未使用卡券退款 → 2 节点（资格判断 → pause_for_human_approval）

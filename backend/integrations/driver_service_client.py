@@ -1,6 +1,6 @@
 """司机域：运力业务后端只读客户端。
 
-身份委托结构照搬 integrations/ecommerce_client.py：
+身份委托结构：
   - Agent 服务方头：X-Agent-Service-Token（让业务后端知道请求来自可信 Agent）
   - 身份头：X-Agent-Driver-Id（"以该司机身份"调 API，越权由业务后端 403/404 拒掉）
 

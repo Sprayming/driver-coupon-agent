@@ -155,7 +155,7 @@ def merge_candidates(*candidate_groups: list[KnowledgeHit]) -> list[KnowledgeHit
 # 稀有词表：出现即高区分度的长尾精确词，命中权重 ×2（BM25 的直觉：稀有词比泛词更能锁定规则）。
 # 只影响打分不影响匹配，词表全集在 planning.SCENE_KEYWORD_TERMS。
 KEYWORD_RARE_TERMS = {"12315", "时段卡", "夜卡", "原路退回", "未到账", "到账时效", "转人工", "2025", "双11", "赠券"}
-# 内部版归一化除数：把几个关键词累计命中的分数压回 0-1，方便和向量分放在同一视图里比较。
+# 关键词归一化除数：把几个关键词累计命中的分数压回 0-1，方便和向量分放在同一视图里比较。
 KEYWORD_SCORE_NORMALIZER = 8
 
 
@@ -215,12 +215,12 @@ def merge_hybrid_hits(
 ) -> list[KnowledgeHit]:
     """合并向量/关键词/BM25 三路召回：按 chunk_id 去重，叠加场景/时效小权重。
 
-    和内部版的三处刻意偏离（注释备查，不删）：
-    1) 内部版在 merge 里把「问题含"当前" + expired 片段」直接丢弃；项目不采用——
+    三处实现要点：
+    1) merge 里不丢弃「问题含"当前" + expired 片段」——
        promotion 意图改写会补"当前有效/现行规则"，问 2025 历史活动的问题 rewritten_query 也含"当前"，
-       直接丢弃会把方案Y 放行进池的历史片段误杀。时效一律走下面的 ± 小权重 + reranker 软降权。
-    2) 内部版 unknown 场景也会对全主题加 route_boost（无区分度）；项目 unknown 场景不加。
-    3) 内部版 merge 后直接截 FINAL_TOP_K=2（这条线没有 reranker）；项目截 CANDIDATE_K，
+       直接丢弃会把已放行进池的历史片段误杀。时效一律走下面的 ± 小权重 + reranker 软降权。
+    2) unknown 场景不对全主题加 route_boost（无区分度）。
+    3) merge 后截 CANDIDATE_K 而不是 FINAL_TOP_K，
        保持候选池宽度交给 reranker 精排，最终回答条数仍由 FINAL_TOP_K 控制。
     """
 

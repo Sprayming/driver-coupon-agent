@@ -51,7 +51,7 @@ SCENE_STRONG_TERMS: dict[RetrievalScene, list[str]] = {
 }
 
 # 关键词通道词表：全部对齐知识库 md 章节注释里的 keywords 和正文高频业务词。
-# keyword_terms_for_scene 先收检索文本里已命中的词，命中本场景时该组词全补（和内部版同策略）。
+# keyword_terms_for_scene 先收检索文本里已命中的词，命中本场景时该组词全补。
 SCENE_KEYWORD_TERMS: dict[RetrievalScene, list[str]] = {
     "refund": ["退款", "未使用", "已核销", "过期", "退款申请", "不支持退款", "到账时效", "原路退回", "申请退款", "有效期内"],
     "usage": ["日卡", "夜卡", "月卡", "时段卡", "核销", "激活", "有效期", "未到账", "购买", "钱包"],
@@ -82,7 +82,7 @@ def keyword_terms_for_scene(rewritten_query: str, scene: RetrievalScene) -> list
     terms: list[str] = []
     for scene_name, scene_terms in SCENE_KEYWORD_TERMS.items():
         for term in scene_terms:
-            # 和内部版同策略：词本身出现在检索文本里就带上；命中本场景时该组核心词全补。
+            # 词本身出现在检索文本里就带上；命中本场景时该组核心词全补。
             if term in text or scene_name == scene:
                 if term not in terms:
                     terms.append(term)

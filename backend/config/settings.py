@@ -8,7 +8,6 @@ from pathlib import Path
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
 # 本项目 backend 只有一层嵌套（项目根/backend），parents[0] 即项目根。
-# 旧项目是两层嵌套才用 parents[1]，结构不同不能照抄。
 DEFAULT_COURSE_ENV_PATH = BACKEND_DIR.parents[0] / "course.env"
 PLACEHOLDER_API_KEYS = {"", "你的模型平台 Key", "your-api-key", "YOUR_API_KEY"}
 # 默认价格只用于本地趋势观察，不替代模型平台真实账单。
@@ -27,7 +26,7 @@ TOP_K = 2
 CANDIDATE_K = 8
 FINAL_TOP_K = 2
 # —— hybrid 召回 ——
-# 向量宽召回条数沿用上面的 CANDIDATE_K（即内部版的 VECTOR_TOP_K，已就位，不重复定义）。
+# 向量宽召回条数沿用上面的 CANDIDATE_K，不重复定义。
 # KEYWORD_TOP_K：关键词通道每轮召回条数，和向量通道等宽，两路是互补关系而非主从。
 KEYWORD_TOP_K = 4
 # SCORE_THRESHOLD = 0.28
@@ -48,7 +47,7 @@ LOW_CONFIDENCE_THRESHOLD = 0.49
 RERANK_ENABLED_ENV = "AGENT_RAG_RERANK_ENABLED"
 RERANK_MODEL_DEFAULT = "Qwen/Qwen3-Reranker-8B"
 RERANK_INSTRUCTION_DEFAULT = (
-    "Given a customer-service question of the XiaoZhe driver coupon desk, rank passages that directly "
+    "Given a customer-service question about driver coupons and refunds, rank passages that directly "
     "answer it higher. Prefer currently effective coupon rules over retired 2025 campaign notes, and "
     "prefer passages that contain the exact refund, usage, activation or complaint constraints needed "
     "to answer the user."
@@ -136,7 +135,7 @@ def env_flag_enabled(name: str, default: bool = False) -> bool:
 # 必须放在 env_flag_enabled 定义之后（模块自上而下求值）。
 # RAG_CACHE_ENABLED：检索缓存总开关，course.env 里 AGENT_RAG_CACHE_ENABLED 控制，方便回退对比。
 RAG_CACHE_ENABLED = env_flag_enabled("AGENT_RAG_CACHE_ENABLED", default=True)
-# 检索缓存条数上限（内部版是无限 dict，内存随问题数无界增长；用户拍板加简单上限 128 条）。
+# 检索缓存条数上限：避免缓存随问题数无界增长。
 RAG_CACHE_MAX_ENTRIES = 128
 
 # —— RAG 平台化（生命周期/多知识库/BM25/Fusion）开关与配置 ——

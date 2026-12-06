@@ -30,8 +30,8 @@ from rag.query_rewrite import normalize_query
 
 
 # 轻量重排规则的加减分权重。
-# 内部版是 current +0.22 / expired -0.25 / promotion +0.12 / 结算页 +0.08 / 非活动 -0.08；
-# 本项目换成卡券业务的对应规则，权重沿用同一量级：单项不超过 0.25，
+# 时效类权重：current +0.22 / expired -0.25 / promotion +0.12 / 结算页 +0.08 / 非活动 -0.08；
+# 卡券业务沿用同一量级：单项不超过 0.25，
 # 保证「重排是微调向量排序」，而不是把初召回的分完全推翻。
 REASON_WEIGHTS: dict[str, float] = {
     "现行有效规则加权": 0.22,

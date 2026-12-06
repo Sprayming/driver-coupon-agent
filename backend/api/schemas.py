@@ -107,7 +107,7 @@ class KnowledgeChunk(BaseModel):
     # 新增：topic 来自 markdown 章节注释（如 topic: complaint）。
     # 之前它只活在 KnowledgeSection.metadata 里，没有落到 chunk 上，reranker 读不到这个业务信号。
     # 注意用 str 而不是 Literal：本项目 md 里的 topic 取值（complaint / refund_request / product_consult）
-    # 和内部版电商取值不同，写死 Literal 会直接校验失败。
+    # 会随知识库调整，写死 Literal 会直接校验失败。
     topic: str = ""
     text: str
     # —— RAG 平台化（Task 2）新增字段 ——
@@ -220,7 +220,7 @@ class KnowledgeIndex(BaseModel):
     chunk_count: int
     chunks_by_id: dict[str, KnowledgeChunk]
     # 倒排表 keyword -> chunk_ids。本课只构建并暴露给调试台（inverted_term_count），
-    # 关键词通道仍走词表撞词，和内部版保持一致。
+    # 关键词通道仍走词表撞词。
     inverted_index: dict[str, list[str]]
 
 
@@ -831,7 +831,7 @@ class HighRiskAssessment(BaseModel):
 
 # ===========================================================================
 # 新增契约：评测回归 + 反馈归因回填。
-# 字段口径按司机域（session / coupon / refund）来，不复用电商订单字段。
+# 字段口径按司机域（session / coupon / refund）来。
 # ===========================================================================
 
 class EvalRunRequest(BaseModel):
