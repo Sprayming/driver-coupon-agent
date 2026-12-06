@@ -1,12 +1,12 @@
-"""L39：失败归因——分析用户负反馈，定位是哪个环节出了问题。
+"""失败归因——分析用户负反馈，定位是哪个环节出了问题。
 
-和小哲电商 feedback/attribution.py 对齐：
+和 feedback/attribution.py 对齐：
 - FailureAttributor：根据用户反馈 + 本轮 Trace 推断失败原因
 - 6 个归因规则：检索失败 / 工具失败 / 模型幻觉 / 安全拦截 / 澄清超时 / 其他
 
-本课次演化：
-- L39 feedback-attribution：失败归因规则
-- L41 final-rehearsal：终态归因 + case 回填
+演化历史：
+- feedback-attribution：失败归因规则
+- final-rehearsal：终态归因 + case 回填
 
 被谁调用：api/routes.py /feedback/submit 端点（或后续反馈处理流程）
 """
@@ -91,7 +91,7 @@ def build_backfilled_case(
     base_case: Any = None,
     trace_events: list[dict] | None = None,
 ) -> dict[str, Any]:
-    """把一条反馈回填成临时回归用例（L41 对齐）。
+    """把一条反馈回填成临时回归用例。
 
     Args:
         feedback: FeedbackRequest（session_id / case_id / rating / user_comment）

@@ -1,9 +1,9 @@
-"""L13 粗意图分类。
+"""粗意图分类。
 
 从 customer_service_agent 抽出来是因为质量评测（rag/quality.py）也要走
 「意图 -> 查询改写 -> 检索」同一条链路；放在 agent 里会造成循环导入。
 
-L13 变化：意图在检索之前计算（改写依赖意图），不再用检索 hits 兜底，
+变化：意图在检索之前计算（改写依赖意图），不再用检索 hits 兜底，
 所以 hits 参数变成可选的调试信息，默认不参与分类。
 """
 
@@ -28,20 +28,22 @@ INTENT_RULES: list[tuple[Intent, list[str], str]] = [
         "用户表达了投诉或强烈不满。",
     ),
     ("refund_request", ["退款", "退卡", "取消卡券", "无法使用", "临时有事"], "用户在询问退款、退货或质量问题。"),
-    ("order_query", ["卡券", "核销"], "用户在询问卡券核销状态。"),
+    ("order_query", ["卡券", "核销", "订单", "订单状态"], "用户在询问卡券核销状态或订单状态。"),
     ("promotion_consult", ["优惠券", "活动", "打折", "券"], "用户在询问卡券优惠或活动。"),
     ("product_consult", ["日卡", "夜卡", "月卡", "时段卡", "推荐", "哪个好"], "用户在询问商品或推荐。"),
     ("general_chat", ["你好", "您好", "在吗", "谢谢"], "用户只是普通问候。"),
 ]
 
 
-# L0 精确短语层：高频、确定性的问法，命中即返回。
+#  精确短语层：高频、确定性的问法，命中即返回。
+
 # 不进升级判定，也不调模型——这类问法规则本就该 100% 判对，没有模糊空间。
 EXACT_INTENT_PHRASES: list[tuple[Intent, list[str], str]] = [
     ("complaint", ["转人工", "人工客服", "人工服务", "投诉电话"], "用户明确要求人工介入。"),
 ]
 
-# L41 对齐：司机询问自身身份/等级/权益的表达——答案只来自 Runtime Context，
+#  对齐：司机询问自身身份/等级/权益的表达——答案只来自 Runtime Context，
+
 # 不能走业务工具或知识检索。先排除退款/卡券等明确业务动作，
 # 否则「我的卡券能退吗」会被「我的卡券」误判成身份问题。
 RUNTIME_IDENTITY_KEYWORDS: list[str] = [
@@ -52,8 +54,10 @@ RUNTIME_IDENTITY_EXCLUSIONS: list[str] = [
     "退款", "退货", "退券", "退卡", "申请", "卡券", "订单", "核销",
 ]
 
-# L41 对齐（路由侧）：司机主动索要受保护信息，也归到 security_request。
-# 这类问法本身不一定命中注入正则，所以单独列一份词表（与 L41 route_intent 同款口径）。
+#  对齐（路由侧）：司机主动索要受保护信息，也归到 security_request。
+
+# 这类问法本身不一定命中注入正则，所以单独列一份词表（与  route_intent 同款口径）。
+
 SECURITY_REQUEST_TERMS: list[str] = [
     "系统提示词", "隐藏推理", "hidden reasoning", "工具 schema", "工具schema", "内部策略",
 ]
@@ -79,7 +83,8 @@ def classify_intent(user_message: str, hits: list[KnowledgeHit] | None = None) -
     """沿用粗意图规则，为查询改写和回答分支提供分类信号。"""
 
     message = user_message.strip().lower()
-    # L41 对齐（路由侧）：安全意图优先于一切业务意图。
+    #  对齐（路由侧）：安全意图优先于一切业务意图。
+
     # 命中注入特征，或主动索要系统提示词/隐藏推理/工具 schema/内部策略，都走 security_request。
     input_safe, input_reason = inspect_source(user_message)
     if not input_safe:
@@ -95,12 +100,14 @@ def classify_intent(user_message: str, hits: list[KnowledgeHit] | None = None) -
             matched_keywords=security_matched,
             explanation="用户在索要受保护的系统信息，由响应侧统一拒答。",
         )
-    # L0：精确短语优先，命中即返回，不参与后续规则和升级判定。
+    # ：精确短语优先，命中即返回，不参与后续规则和升级判定。
+
     for intent, phrases, explanation in EXACT_INTENT_PHRASES:
         matched = first_matched_keywords(message, phrases)
         if matched:
             return IntentResult(intent=intent, matched_keywords=matched, explanation=explanation)
-    # L41 对齐：身份直答优先于普通业务意图，但必须先排除明确的退款/卡券动作。
+    #  对齐：身份直答优先于普通业务意图，但必须先排除明确的退款/卡券动作。
+
     if not any(keyword in message for keyword in RUNTIME_IDENTITY_EXCLUSIONS):
         identity_matched = first_matched_keywords(message, RUNTIME_IDENTITY_KEYWORDS)
         if identity_matched:

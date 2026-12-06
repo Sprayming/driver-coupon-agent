@@ -1,6 +1,6 @@
 """Task 14 验证：RAG-Fusion 多查询 + RRF（TR-14.1 / TR-14.2）。
 
-TR-14.1：开：调试信息含子查询与 RRF；关：行为同 L16；LLM 失败回退不报错；
+TR-14.1：开：调试信息含子查询与 RRF；关：行为同旧链路；LLM 失败回退不报错；
 TR-14.2：融合结果去重且排序与 RRF 公式一致。
 """
 
@@ -129,7 +129,7 @@ def test_tr14_1_sub_queries_generated_on(db_with_seed, monkeypatch):
 
 
 def test_tr14_1_fusion_off_behavior_same_as_l16(db_with_seed, monkeypatch):
-    """关闭 fusion 时，fusion_sub_queries 为空，行为同 L16。"""
+    """关闭 fusion 时，fusion_sub_queries 为空，行为同旧链路。"""
 
     monkeypatch.setattr(settings, "KNOWLEDGE_LIFECYCLE_ENABLED", True)
     monkeypatch.setattr(settings, "RAG_FUSION_ENABLED", False)

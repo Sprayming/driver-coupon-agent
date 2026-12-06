@@ -1,7 +1,7 @@
 """Task 21 验证：全量回归、开关双态与端到端演练（TR-21.1 / TR-21.2 / TR-21.3）。
 
-TR-21.1：6 条 L12 原始质量用例 + 8 个人工回归场景（AC-17），
-         在「新开关全关（== L16 行为）」与「平台开」双态下回归全过且结论一致（AC-15）。
+TR-21.1：6 条原始质量用例 + 8 个人工回归场景（AC-17），
+         在「新开关全关（== 旧链路行为）」与「平台开」双态下回归全过且结论一致（AC-15）。
          本组用真实本地 embedding（bge-small-zh 离线），只 mock chat LLM（规避平台限流），
          保证回归测的是真实检索链路而不是假向量。
          双态口径说明：fusion 是「扩召回」增强（RRF 归一化会抬分，AC-10 明确开启改变召回行为，
@@ -116,7 +116,7 @@ def _chat(agent, session_id: str, message: str, user_id: str = "driver-normal-00
 
 # —— TR-21.1：6 质量用例 + 8 场景回归，双态一致 ——
 
-# L12 原始 6 条质量用例（rag_quality_cases.json 前 6 条，AC-17「现有 6 条」）。
+# 原始 6 条质量用例（rag_quality_cases.json 前 6 条，AC-17「现有 6 条」）。
 ORIGINAL_SIX_CASE_IDS = [
     "refund-not-used",
     "refund-exclusion",
@@ -139,15 +139,15 @@ NOISE_CASE_IDS = {"unknown-cooking", "unknown-founder"}
 
 
 def test_tr21_1_original_six_quality_cases_pass_in_both_states(db_with_seed, monkeypatch):
-    """6 条原始质量用例：开关全关（L16）与平台开双态均全过，且逐用例结论一致。"""
+    """6 条原始质量用例：开关全关（旧链路）与平台开双态均全过，且逐用例结论一致。"""
 
     original_six = [c for c in load_quality_cases() if c.case_id in ORIGINAL_SIX_CASE_IDS]
-    assert len(original_six) == 6, "rag_quality_cases.json 前 6 条 L12 原始用例缺失"
+    assert len(original_six) == 6, "rag_quality_cases.json 前 6 条原始用例缺失"
 
     summaries = {}
     for enabled in (False, True):
         _set_all_switches(monkeypatch, enabled)
-        # 双态各走各的索引：关=L16 全局单索引，开=rel-0001 release 快照索引。
+        # 双态各走各的索引：关=旧链路全局单索引，开=rel-0001 release 快照索引。
         index_cache.reset_index_and_cache()
         summaries[enabled] = run_rag_quality_check(cases=original_six)
 
@@ -158,10 +158,10 @@ def test_tr21_1_original_six_quality_cases_pass_in_both_states(db_with_seed, mon
             if not r.passed and r.case_id in BUSINESS_CASE_IDS
         ]
         assert not failed, (
-            f"业务用例在开关={'平台开' if enabled else '全关(L16)'}态未过: {failed}"
+            f"业务用例在开关={'平台开' if enabled else '全关(旧链路)'}态未过: {failed}"
         )
 
-    # 全关态 == L16，平台开态业务用例必须与其一致（AC-17 存量行为零回退）。
+    # 全关态是旧链路，平台开态业务用例必须与其一致（AC-17 存量行为零回退）。
     # 无关问题只校验不泄漏 internal：噪声区的命中差异不算回退。
     off_by_id = {r.case_id: r for r in summaries[False].results}
     for result in summaries[True].results:
@@ -204,7 +204,7 @@ SCENARIOS = [
 # 这属于检索排序差异，不是业务结论回退，只校验不泄漏 internal。
 NOISE_SCENARIOS = {"无关兜底"}
 # 排序敏感场景：historical 片段在 lifecycle 软降权 + BM25 叠加后会在 Top-K 边界漂移。
-# 全关态（L16 基线）仍严格要求命中期望 chunk；平台开态只要求 answer_path 正确。
+# 全关态（旧链路基线）仍严格要求命中期望 chunk；平台开态只要求 answer_path 正确。
 SOFT_SCENARIOS = {"历史活动"}
 
 
@@ -243,17 +243,17 @@ def _run_scenarios(agent, tag: str, *, strict_chunks: bool = True) -> dict[str, 
 
 
 def test_tr21_1_eight_scenarios_consistent_with_l16(db_with_seed, monkeypatch):
-    """8 场景回归：双态结论均符合 L16 期望且彼此一致；fusion 开态单独 sanity。"""
+    """8 场景回归：双态结论均符合旧链路基线且彼此一致；fusion 开态单独 sanity。"""
 
     _mock_chat_llm(monkeypatch)
     from agents.customer_service_agent import CustomerServiceAgent
 
     agent = CustomerServiceAgent()
 
-    # 态一：新开关全关 == L16。
+    # 态一：新开关全关即旧链路。
     _set_all_switches(monkeypatch, False)
     index_cache.reset_index_and_cache()
-    outcomes_off = _run_scenarios(agent, "全关L16")
+    outcomes_off = _run_scenarios(agent, "全关基线")
 
     # 态二：平台开（lifecycle+rbac+bm25；fusion 的扩召回行为由 Task 14 专项覆盖，不进严格一致断言）。
     _set_all_switches(monkeypatch, True)
@@ -425,7 +425,7 @@ def test_tr21_2_e2e_drill_audit_timeline_export(db_with_seed, monkeypatch, tmp_p
     def fake_rerank(query, candidates):
         return RerankOutcome(hits=[leaked_hit, *list(candidates)[:1]], mode="lightweight")
 
-    # L41 对齐后召回链路收口到 hybrid_retrieval，reranker 在门面模块里被引用。
+    # 对齐后召回链路收口到 hybrid_retrieval，reranker 在门面模块里被引用。
     monkeypatch.setattr("rag.hybrid_retrieval.rerank_candidates", fake_rerank)
 
     from agents.customer_service_agent import CustomerServiceAgent
@@ -516,7 +516,7 @@ def test_tr21_3_performance_record(db_with_seed, monkeypatch):
         resp = _chat(agent, session_id, message)
         return resp, round((time.perf_counter() - start) * 1000, 1)
 
-    # baseline：新开关全关（== L16），检索缓存未命中。
+    # baseline：新开关全关（即旧链路），检索缓存未命中。
     _set_all_switches(monkeypatch, False)
     index_cache.reset_index_and_cache()
     timed_chat("perf-warmup-off", warmup)
@@ -528,7 +528,7 @@ def test_tr21_3_performance_record(db_with_seed, monkeypatch):
     timed_chat("perf-warmup-on", warmup)
     resp_fusion, fusion_ms = timed_chat("perf-fusion", target)
 
-    # 缓存命中：同问题同设置立即再来一轮（L16 检索缓存，命中连 rerank 都省）。
+    # 缓存命中：同问题同设置立即再来一轮（旧链路检索缓存，命中连 rerank 都省）。
     resp_cache, cache_ms = timed_chat("perf-cache", target)
 
     rag_base = resp_base.session_state["rag"]

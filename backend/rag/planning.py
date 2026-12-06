@@ -1,6 +1,6 @@
-"""L15 检索前计划（pre-retrieval plan）。
+"""检索前计划（pre-retrieval plan）。
 
-职责边界（和 L13 两个模块的分工）：
+职责边界：
 - rag/intent.py 回答「用户想干什么」——粗意图分类，本文件直接复用其结果；
 - rag/query_rewrite.py 回答「检索词怎么写」——归一化 + 按意图补词，rewritten_query 直接取自它；
 - 本文件回答「该去哪些主题里找、关键词通道带什么词」——场景路由 + 主题范围 + 关键词补词。
@@ -16,7 +16,8 @@ from rag.query_rewrite import normalize_query
 
 # 场景 -> 允许检索的知识主题。项目 chunk.topic 取值就是 intent 同款
 # （refund_request / product_consult / complaint），映射非常直接；
-# unknown 保留全主题，场景识别失败时退化为 L14 的全库召回行为。
+# unknown 保留全主题，场景识别失败时退化为  的全库召回行为。
+
 ALLOWED_TOPICS_BY_SCENE: dict[RetrievalScene, list[str]] = {
     "refund": ["refund_request"],
     "usage": ["product_consult"],
@@ -50,7 +51,7 @@ SCENE_STRONG_TERMS: dict[RetrievalScene, list[str]] = {
 }
 
 # 关键词通道词表：全部对齐知识库 md 章节注释里的 keywords 和正文高频业务词。
-# keyword_terms_for_scene 先收检索文本里已命中的词，命中本场景时该组词全补（和课程版同策略）。
+# keyword_terms_for_scene 先收检索文本里已命中的词，命中本场景时该组词全补（和内部版同策略）。
 SCENE_KEYWORD_TERMS: dict[RetrievalScene, list[str]] = {
     "refund": ["退款", "未使用", "已核销", "过期", "退款申请", "不支持退款", "到账时效", "原路退回", "申请退款", "有效期内"],
     "usage": ["日卡", "夜卡", "月卡", "时段卡", "核销", "激活", "有效期", "未到账", "购买", "钱包"],
@@ -81,7 +82,7 @@ def keyword_terms_for_scene(rewritten_query: str, scene: RetrievalScene) -> list
     terms: list[str] = []
     for scene_name, scene_terms in SCENE_KEYWORD_TERMS.items():
         for term in scene_terms:
-            # 和课程版同策略：词本身出现在检索文本里就带上；命中本场景时该组核心词全补。
+            # 和内部版同策略：词本身出现在检索文本里就带上；命中本场景时该组核心词全补。
             if term in text or scene_name == scene:
                 if term not in terms:
                     terms.append(term)
@@ -108,7 +109,7 @@ def build_plan_reason(scene: RetrievalScene, allowed_topics: list[str], keyword_
 
 
 def pre_retrieval_plan(user_message: str, intent_result: IntentResult, rewrite: QueryRewrite) -> RetrievalPlan:
-    """在真正检索前决定主题范围和关键词召回用词（复用 L13 的意图和改写结果）。"""
+    """ 在真正检索前决定主题范围和关键词召回用词（复用 的意图和改写结果）。 """
 
     scene = detect_scene(user_message, intent_result.intent)
     allowed_topics = ALLOWED_TOPICS_BY_SCENE[scene]
@@ -167,7 +168,8 @@ def topic_allowed(chunk: KnowledgeChunk, plan: RetrievalPlan) -> bool:
     return chunk.topic in plan.allowed_topics
 
 
-# L16：实时业务问题识别词表。全部是「查进度/查状态」句式，
+# ：实时业务问题识别词表。全部是「查进度/查状态」句式，
+
 # 刻意不收「多久到账」这类时效政策词——「退款多久能到账」是稳定知识（coupon-refund-timeline），
 # 必须能走检索和缓存；「退款到账了吗」才是查个人工单进度，知识库答不了。
 REALTIME_BUSINESS_TERMS = [

@@ -139,7 +139,7 @@ def _chunks_from_sections(
     chunk_size: int = CHUNK_SIZE,
     overlap: int = CHUNK_OVERLAP,
 ) -> list[KnowledgeChunk]:
-    """把一组章节切片成 KnowledgeChunk（L10 原有逻辑抽成函数，供文件/DB 两路复用）。"""
+    """ 把一组章节切片成 KnowledgeChunk（ 原有逻辑抽成函数，供文件/DB 两路复用）。 """
 
     chunks: list[KnowledgeChunk] = []
     for section in sections:
@@ -230,7 +230,8 @@ def query_asks_for_history(query: str) -> bool:
 def should_include_chunk_for_query(chunk: KnowledgeChunk, asks_for_history: bool) -> bool:
     """根据有效状态和问题意图决定 chunk 是否进入候选集。"""
 
-    # —— L13 旧逻辑（硬过滤 historical，保留备查，不删）——
+    # ——  旧逻辑（硬过滤 historical，保留备查，不删）——
+
     # 问题：在召回层就把 historical 片段一刀切掉，reranker 永远看不到它，
     # 「历史降权」这种软信号根本无从生效——不问历史时它连候选都不是，问了历史时又只能放行。
     # if chunk.effective_status == "active":
@@ -238,7 +239,8 @@ def should_include_chunk_for_query(chunk: KnowledgeChunk, asks_for_history: bool
     # # 用户明确问历史活动或复盘时，允许 historical 片段参与检索；普通咨询默认只看当前有效规则。
     # return asks_for_history
 
-    # —— L14 方案 Y：召回层宽进，重排层软降权 ——
+    # ——  方案 Y：召回层宽进，重排层软降权 ——
+
     # 不再按 effective_status 硬过滤，historical 片段照样进候选池，
     # 最后由 reranker 决定降不降权（用户没问历史才降权，问了就放行）。
     # asks_for_history 在本函数里暂时不用，但签名刻意保留：

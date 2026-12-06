@@ -1,8 +1,8 @@
-"""L24 MCP 客户端配置加载层。
+"""MCP 客户端配置加载层。
 
 Agent 靠配置文件显式声明要连哪些 MCP Server（不是自动扫描）。
 支持三种部署形态：
-  - local: 进程内工具（把现有 TOOL_SPECS 暴露成 MCP Server，课程演示 + 本地回退）
+  - local: 进程内工具（把现有 TOOL_SPECS 暴露成 MCP Server，演示 + 本地回退）
   - stdio: 本地子进程（command + args），Server 由 Client 拉起，随 Client 退出
   - http:  远程独立部署（url），Server 长期运行，多 Client 共享
 

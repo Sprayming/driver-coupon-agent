@@ -1,4 +1,4 @@
-"""L18 司机域：工具契约注册表。
+"""司机域：工具契约注册表。
 
 模型看到的是工具名、描述和参数 schema，真正执行仍由后端 execute_tool_action 控制。
 形状定义（ToolSpec）在 api/schemas.py，这里放具体工具清单。

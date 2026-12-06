@@ -325,7 +325,7 @@ def run_jev(cases: list[Case], *, timeout: float = 20.0) -> ProviderReport:
 def compute_metrics(cases: list[Case], report: ProviderReport) -> dict[str, Any]:
     """计算指标。
 
-    关键口径（L38 踩坑修正）：
+    关键口径（踩坑修正）：
     - error（没拿到模型结果，如 429/超时）与 wrong（拿到结果但判错）必须分开统计；
     - accuracy 的分母只算有效样本，避免限流把准确率假性拉低；
     - 同时额外给出 accuracy_all（分母含 error），方便对照历史报告。

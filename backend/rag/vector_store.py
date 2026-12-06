@@ -1,6 +1,6 @@
-﻿"""第 10 课向量库和相似度检索。
+"""向量库和相似度检索。
 
-L15 在本文件新增 hybrid 召回的两个关键词侧函数：
+在本文件新增 hybrid 召回的两个关键词侧函数：
 - keyword_retrieve：关键词通道，补足向量召回够不着的长尾精确词；
 - merge_hybrid_hits：向量候选池 + 关键词召回的融合打分，产出喂给 reranker 的候选池。
 """
@@ -18,7 +18,8 @@ from rag.knowledge_base import load_knowledge_chunks, query_asks_for_history, sh
 from rag.planning import topic_allowed
 
 
-# L16：缓存结构从「client -> 向量库」升级为「client -> {索引版本 -> 向量库}」。
+# ：缓存结构从「client -> 向量库」升级为「client -> {索引版本 -> 向量库}」。
+
 # 旧结构（注释保留，不删）：weakref.WeakKeyDictionary[EmbeddingClient, list[VectorRecord]]
 # 升级原因：旧 key 只有 client，知识 md 改了不重启进程，旧向量会无感知地一直用；
 # 现在 key 带索引版本（知识内容 sha256 指纹），知识一变向量自动重算。
@@ -62,15 +63,17 @@ def get_vector_store(
 ) -> list[VectorRecord]:
     """按 embedding 客户端和索引版本缓存知识向量库。
 
-    index：Task 9 传入 release 专属索引；None 时回退 L16 全局单索引。
+    index：Task 9 传入 release 专属索引；None 时回退  全局单索引。
     """
 
     client = embedding_client or DEFAULT_EMBEDDING_CLIENT
-    # Task 9：优先用传入的 release 索引；None 时走 L16 全局单索引（开关关闭时的旧路径）。
+    # Task 9：优先用传入的 release 索引；None 时走  全局单索引（开关关闭时的旧路径）。
+
     resolved_index = index if index is not None else get_knowledge_index()
     version_store = _VECTOR_STORE_CACHE.setdefault(client, {})
     if resolved_index.version not in version_store:
-        # L16：chunk 从索引快照取（和检索缓存同一份知识来源），缓存 key 带索引版本——
+        # ：chunk 从索引快照取（和检索缓存同一份知识来源），缓存 key 带索引版本——
+
         # 知识 md 一改指纹就变，下一轮请求自动用新 chunk 重建向量，旧向量作废。
         version_store[resolved_index.version] = build_vector_store(
             chunks=list(resolved_index.chunks_by_id.values()), embedding_client=client
@@ -85,13 +88,14 @@ def retrieve_by_vector(
     embedding_client: EmbeddingClient | None = None,
     allowed_topics: list[str] | None = None,
     index: KnowledgeIndex | None = None,
-    # Task 11：RBAC 过滤。None=不过滤（L16 旧路径或测试）；传入时只保留该角色可见的 chunk。
+    # Task 11：RBAC 过滤。None=不过滤（ 旧路径或测试）；传入时只保留该角色可见的 chunk。
+
     allowed_kb_ids: set[str] | None = None,
     allowed_audiences: set[str] | None = None,
 ) -> list[KnowledgeHit]:
     """向量化用户问题，并按相似度召回 top_k 知识片段。
 
-    index：Task 9 传入 release 专属索引；None 时回退 L16 全局单索引。
+    index：Task 9 传入 release 专属索引；None 时回退  全局单索引。
     allowed_kb_ids/allowed_audiences：Task 11 RBAC 过滤，只保留角色可见的 chunk。
     """
 
@@ -107,7 +111,8 @@ def retrieve_by_vector(
             continue
         if allowed_audiences is not None and chunk.audience not in allowed_audiences:
             continue
-        # L15：主题硬过滤叠加在 effective_status 宽进（方案Y）之上——
+        # ：主题硬过滤叠加在 effective_status 宽进（方案Y）之上——
+
         # 方案Y 解决「时效误杀」，本过滤解决「主题串场」，两者维度不同不冲突。
         # topic 为空的 chunk 保守放行（和 planning.topic_allowed 同一口径）。
         if allowed_topics is not None and chunk.topic and chunk.topic not in allowed_topics:
@@ -115,10 +120,12 @@ def retrieve_by_vector(
         score = cosine_similarity(query_embedding, record.embedding)
         if score >= threshold:
             rounded = round(score, 3)
-            # L13：KnowledgeHit 只有 score。L14 补上 vector_score，
+            # ：KnowledgeHit 只有 score。 补上 vector_score，
+
             # 让「初召回分」和「重排后的最终分」能分开看，reranker 也才有基准分可以加减。
             # hits.append(KnowledgeHit(chunk=record.chunk, score=round(score, 3)))
-            # L15：再补 sources=["vector"]，hybrid 融合时靠它区分本片段来自哪一路召回。
+            # ：再补 sources=["vector"]，hybrid 融合时靠它区分本片段来自哪一路召回。
+
             hits.append(
                 KnowledgeHit(chunk=record.chunk, score=rounded, vector_score=rounded, sources=["vector"])
             )
@@ -143,11 +150,12 @@ def merge_candidates(*candidate_groups: list[KnowledgeHit]) -> list[KnowledgeHit
     return sorted(merged.values(), key=lambda hit: hit.vector_score, reverse=True)[:CANDIDATE_K]
 
 
-# —— L15 关键词通道 ——
+# ——  关键词通道 ——
+
 # 稀有词表：出现即高区分度的长尾精确词，命中权重 ×2（BM25 的直觉：稀有词比泛词更能锁定规则）。
 # 只影响打分不影响匹配，词表全集在 planning.SCENE_KEYWORD_TERMS。
 KEYWORD_RARE_TERMS = {"12315", "时段卡", "夜卡", "原路退回", "未到账", "到账时效", "转人工", "2025", "双11", "赠券"}
-# 课程版归一化除数：把几个关键词累计命中的分数压回 0-1，方便和向量分放在同一视图里比较。
+# 内部版归一化除数：把几个关键词累计命中的分数压回 0-1，方便和向量分放在同一视图里比较。
 KEYWORD_SCORE_NORMALIZER = 8
 
 
@@ -160,7 +168,7 @@ def keyword_retrieve(
 ) -> list[KnowledgeHit]:
     """关键词召回：用 plan.keyword_terms 撞 chunk 的 keywords/text，补足向量召回够不着的长尾精确词。
 
-    index：Task 9 传入 release 专属索引；None 时回退 L16 全局单索引。
+    index：Task 9 传入 release 专属索引；None 时回退  全局单索引。
     allowed_kb_ids/allowed_audiences：Task 11 RBAC 过滤，只保留角色可见的 chunk。
     """
 
@@ -192,7 +200,8 @@ def keyword_retrieve(
 
 
 # merge 层小权重（量级和 reranker 的 REASON_WEIGHTS 一致：单项不超过 0.25，定位是微调不是推翻）。
-# 用户拍板（L15）：merge 加小权重、reranker 保持现状；时效信号两层都有，用质量用例观察是否误伤。
+# 用户拍板（）：merge 加小权重、reranker 保持现状；时效信号两层都有，用质量用例观察是否误伤。
+
 SCENE_ROUTE_BOOST = 0.08
 FRESHNESS_BOOST_ACTIVE = 0.06
 FRESHNESS_BOOST_HISTORICAL = -0.10
@@ -206,13 +215,13 @@ def merge_hybrid_hits(
 ) -> list[KnowledgeHit]:
     """合并向量/关键词/BM25 三路召回：按 chunk_id 去重，叠加场景/时效小权重。
 
-    和课程版的三处刻意偏离（注释备查，不删）：
-    1) 课程版在 merge 里把「问题含"当前" + expired 片段」直接丢弃；项目不采用——
+    和内部版的三处刻意偏离（注释备查，不删）：
+    1) 内部版在 merge 里把「问题含"当前" + expired 片段」直接丢弃；项目不采用——
        promotion 意图改写会补"当前有效/现行规则"，问 2025 历史活动的问题 rewritten_query 也含"当前"，
        直接丢弃会把方案Y 放行进池的历史片段误杀。时效一律走下面的 ± 小权重 + reranker 软降权。
-    2) 课程版 unknown 场景也会对全主题加 route_boost（无区分度）；项目 unknown 场景不加。
-    3) 课程版 merge 后直接截 FINAL_TOP_K=2（课程 L15 这条线没有 reranker）；项目截 CANDIDATE_K，
-       保持候选池宽度交给 L14 reranker 精排，最终回答条数仍由 FINAL_TOP_K 控制。
+    2) 内部版 unknown 场景也会对全主题加 route_boost（无区分度）；项目 unknown 场景不加。
+    3) 内部版 merge 后直接截 FINAL_TOP_K=2（这条线没有 reranker）；项目截 CANDIDATE_K，
+       保持候选池宽度交给 reranker 精排，最终回答条数仍由 FINAL_TOP_K 控制。
     """
 
     merged: dict[str, KnowledgeHit] = {}

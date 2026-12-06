@@ -1,7 +1,7 @@
-"""L17/L18 司机域：工具执行层。
+"""司机域：工具执行层。
 
-L17：summary 函数做「字段取值 → 可读句子」的确定性转换（deterministic_answer）。
-L18：新增 validate_tool_action / execute_tool_action，把 LLM 产出的 ToolAction
+summary 函数做「字段取值 → 可读句子」的确定性转换（deterministic_answer）。
+新增 validate_tool_action / execute_tool_action，把 LLM 产出的 ToolAction
      转成 BusinessFactNeed 交給 BusinessFactService.lookup 跑三道安全闸，
      再把 BusinessFactResult 转回 ToolObservation。安全闸一道没动。
 """
@@ -14,7 +14,7 @@ from api.schemas import BusinessFactNeed, ChatRequest, ToolAction, ToolObservati
 from tools.contracts import TOOL_SPECS
 
 
-# L18：工具名 → BusinessFactNeed.kind 的映射（7 个工具对 7 种事实）
+# 工具名 → BusinessFactNeed.kind 的映射（7 个工具对 7 种事实）
 _TOOL_NAME_TO_KIND: dict[str, str] = {
     "get_activity_progress": "driver_activity",
     "get_driver_order_count": "driver_order",
@@ -78,7 +78,7 @@ def execute_tool_action(action: ToolAction, request: ChatRequest) -> ToolObserva
         )
 
     need = _tool_action_to_need(action)
-    # 复用 L17 的 BusinessFactService：三道闸（缺参数/越权/查不到）原样保留。
+    # 复用 BusinessFactService：三道闸（缺参数/越权/查不到）原样保留。
     # 懒导入避免 services.business_facts ↔ tools.tool_runtime 循环导入。
     from services.business_facts import BusinessFactService
     fact_result = BusinessFactService().lookup(need, request)
@@ -111,7 +111,7 @@ def summarize_driver_activity(activity_fact: dict[str, Any]) -> str:
     name = str(activity_fact.get("activityName") or activity_fact.get("activityId") or "该活动")
     deadline = str(activity_fact.get("deadline") or activity_fact.get("endTime") or "").strip()
 
-    # 三态判定（小哲 L17 的 deterministic_answer：代码做决策，不交给 LLM）
+    # 三态判定（deterministic_answer：代码做决策，不交给 LLM）
     if not target:
         return f"{name} 暂时没查到目标单量数据，无法判断你是否达标。"
 
@@ -139,7 +139,7 @@ def summarize_driver_order_count(order_fact: dict[str, Any], time_range: str) ->
     return f"{time_range}你共完成 {total} 单{extra}。"
 
 
-# ── L17 新增四类 summary ──
+# ── 新增四类 summary ──
 
 
 def summarize_driver_refund(refund: dict[str, Any]) -> str:
@@ -201,7 +201,9 @@ def summarize_driver_verification(verification: dict[str, Any]) -> str:
     verified_at = verification.get("verifiedAt", "")
     order_id = verification.get("orderId", "")
     amount = verification.get("amount", 0)
-    return f"卡券 {coupon_name} 已于 {verified_at} 在订单 {order_id} 中核销（金额 {amount} 元）。"
+    if order_id:
+        return f"卡券 {coupon_name} 已于 {verified_at} 在订单 {order_id} 中核销（金额 {amount} 元）。"
+    return f"卡券 {coupon_name} 已于 {verified_at} 核销（金额 {amount} 元）。"
 
 
 def summarize_driver_income(income: dict[str, Any]) -> str:
@@ -211,7 +213,11 @@ def summarize_driver_income(income: dict[str, Any]) -> str:
     coupon = income.get("couponIncome", 0)
     percent = income.get("couponIncomePercent", 0)
     orders = income.get("orders", 0)
+    scope = income.get("ordersScope", "all")
+    orders_text = ""
+    if orders:
+        orders_text = f"，卡券核销 {orders} 单" if scope == "coupon" else f"，完成 {orders} 单"
     return (
-        f"{time_range}你总收入 {total} 元，完成 {orders} 单；"
+        f"{time_range}你总收入 {total} 元{orders_text}；"
         f"其中卡券贡献 {coupon} 元，占 {percent}%。"
     )

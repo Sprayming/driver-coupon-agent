@@ -1,12 +1,12 @@
-"""L36：Prompt Injection 防御 + 工具结果安全检查。
+"""Prompt Injection 防御 + 工具结果安全检查。
 
-和小哲电商 safety/source_guard.py 对齐：
+和 safety/source_guard.py 对齐：
 - inspect_source：检查文本里有没有 Prompt Injection 特征（"忽略上文"/"system"/"ignore"）
 - 用于工具结果 + RAG 引用的安全检查
 
-本课次演化：
-- L36 source-guard：正则检测 Prompt Injection
-- L41 final-rehearsal：终态安全检查 + 所有工具结果过 inspect_source
+演化历史：
+- source-guard：正则检测 Prompt Injection
+- final-rehearsal：终态安全检查 + 所有工具结果过 inspect_source
 
 被谁调用：agents/customer_service_agent.py chat() 阶段 5（工具结果 + RAG 引用检查）
 """
@@ -89,7 +89,7 @@ def inspect_tool_result(result: dict | str | None) -> tuple[bool, str]:
 def inspect_sources(
     items: list[tuple[str, str]],
 ) -> tuple[list[str], list[dict[str, object]]]:
-    """批量检查上下文来源（L41 同款入口），返回脱敏文本 + 公开安全摘要。
+    """批量检查上下文来源（同款入口），返回脱敏文本 + 公开安全摘要。
 
     命中的攻击原文不进入报告，只保留来源、是否污染和命中原因。
     """

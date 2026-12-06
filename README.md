@@ -40,6 +40,16 @@ cd backend && pytest
 
 > 配置说明：模型走 OpenAI 兼容接口（硅基流动 / DeepSeek 等均可），将 `course.env.example` 复制为 `course.env` 并填入自己的 Key。
 
+### 数据源模式
+
+司机域事实服务只读中台库（SQLite 或 MySQL），不再返回手写 Mock：
+
+- 卡券列表 / 核销记录 → 真实券明细，按 `driver_id` 查询
+- 司机单量 / 收入 → 司机日事实（29 城 × 69 天，269,454 行）；城市日单量、GMV、客单价、平台抽成与真实库 0 差异
+- 活动完成度 / 活动资格 / 退款 → 中台暂无对应事实（退款列全为 0），接口返回「暂无数据」
+- 前端司机下拉框为真实司机 ID
+- 默认直连中台 MySQL（只读账号 `nl2sql_ro`，可用 `DRIVER_FACT_DB_URL` 覆盖）；中台不可用时回退 `DRIVER_FACT_DB` 指向的 SQLite 快照
+
 ### 管理后台登录（内部员工）
 
 管理台按角色开放权限，服务端强制校验：`viewer` 只读审计 / `editor` 改草稿并提交 / `reviewer` 审核 / `publisher` 发布、灰度、回滚。

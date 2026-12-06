@@ -65,7 +65,7 @@ def test_new_business_intent_cancels_clarification():
     )
 
     assert resolved is None
-    # L41 对齐：被新意图取代时 transition 带 reason，供上层写 Trace。
+    # 对齐：被新意图取代时 transition 带 reason，供上层写 Trace。
     assert transition is not None
     assert transition["reason"] == "superseded"
     assert transition["pending_intent"] == INTENT
@@ -87,7 +87,7 @@ def test_expired_clarification_is_dropped():
     )
 
     assert resolved is None
-    # L41 对齐：过期时 transition 带 reason/age/required_fields，供上层写 tool_clarification_expired。
+    # 对齐：过期时 transition 带 reason/age/required_fields，供上层写 tool_clarification_expired。
     assert transition is not None
     assert transition["reason"] == "expired"
     assert transition["intent"] == INTENT

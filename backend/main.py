@@ -17,10 +17,14 @@ from api.admin_routes import create_admin_router
 from api.auth_routes import create_auth_router
 from api.routes import create_router
 from config import settings
+from eval_center.logging_capture import setup_file_logging
 from rag import index_cache
 from store import releases, users
 from store.db import init_db
 
+
+# 日志双写（backend/logs/agent.log + eval_center.db），评测看板与线上排查共用。
+setup_file_logging()
 
 agent = CustomerServiceAgent()
 

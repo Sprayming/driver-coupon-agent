@@ -1,4 +1,4 @@
-"""L24 MCP 客户端管理层：发现、连接、刷新工具池、路由调用。
+"""MCP 客户端管理层：发现、连接、刷新工具池、路由调用。
 
 Agent 侧要做的四件事：
   1. connect_all()    按配置逐个连接 Server（stdio 拉子进程 / http 建连），并完成 initialize 握手

@@ -28,7 +28,7 @@ def test_tr2_1_legacy_request_defaults_to_driver():
 
 
 def test_tr2_1_knowledge_chunk_new_fields_have_defaults():
-    # L10–L16 旧构造方式（只传老字段）必须继续可用。
+    # 旧构造方式（只传老字段）必须继续可用。
     chunk = KnowledgeChunk(
         chunk_id="x-1",
         title="t",
@@ -48,7 +48,7 @@ def test_tr2_1_knowledge_chunk_new_fields_have_defaults():
 
 
 def test_tr2_2_platform_switches_default_off():
-    # pytest 不加载 course.env；平台开关缺省必须全部为 False（行为等同 L16）。
+    # pytest 不加载环境变量；平台开关缺省必须全部为 False（行为等同旧链路）。
     assert settings.KNOWLEDGE_LIFECYCLE_ENABLED is False
     assert settings.RBAC_ENABLED is False
     assert settings.BM25_ENABLED is False

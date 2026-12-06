@@ -1,4 +1,4 @@
-"""回答组装客户端（对标小哲 L41 `models/answer_client.py`）。
+"""回答组装客户端。
 
 职责边界：
 - `models/llm_client.py`：最底层 HTTP 调用 + usage 解析

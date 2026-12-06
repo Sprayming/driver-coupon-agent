@@ -9,6 +9,13 @@ services:
   driver-mock:
     build: .
     command: ["uvicorn", "driver_service_mock:app", "--host", "0.0.0.0", "--port", "8082"]
+    environment:
+      # 真实中台库只读挂载；库不存在时相关接口返回「暂无数据」
+      - DRIVER_FACT_DB=/data/ride_platform.db
+      # 可选：直连 MySQL（宿主机先启动 ride-data-platform/docker-compose.mysql.yml）
+      - DRIVER_FACT_DB_URL=${DRIVER_FACT_DB_URL:-}
+    volumes:
+      - ${RIDE_FACT_DB:-../ride-data-platform/data/ride_platform.db}:/data/ride_platform.db:ro
     # 镜像自带的健康检查针对主服务 8000 端口,Mock 跑 8082,这里关闭避免误报 unhealthy
     healthcheck:
       disable: true

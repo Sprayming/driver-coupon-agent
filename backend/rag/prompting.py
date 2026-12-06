@@ -27,7 +27,8 @@ def render_vector_rag_messages(
 
     # 上下文构建器产出的受控历史/记忆行，只作为补充，不覆盖本轮事实。
     context_block = "\n".join(model_context) if model_context else ""
-    # L13：检索改写仅作审计信息展示给模型，回答仍必须以用户原话为准。
+    # ：检索改写仅作审计信息展示给模型，回答仍必须以用户原话为准。
+
     rewrite_line = (
         f"检索改写（仅用于内部检索，不是用户原话）：{rewrite.rewritten_query}\n"
         if rewrite is not None and rewrite.applied

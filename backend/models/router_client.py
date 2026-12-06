@@ -1,4 +1,4 @@
-"""路由候选模型客户端：让模型提议，代码裁决（对标小哲 L41 的 route_model_client）。
+"""路由候选模型客户端：让模型提议，代码裁决。
 
 调用时机：只在规则置信不足时调用，规则高置信直接短路，省一次模型调用。
 失败策略：没配 Key、超时、JSON 解析失败、跨字段校验失败 → 一律返回 None，
@@ -76,7 +76,7 @@ def plan_route_candidate(
 
         llm_caller = call_chat_model
 
-    # L41 对齐：路由契约不再硬编码在客户端，由 Prompt Registry 按 phase=route 选择。
+    # 路由契约不再硬编码在客户端，由 Prompt Registry 按 phase=route 选择。
     fragments = prompt_manager.select_fragments({"phase": "route"})
     messages = [
         {"role": "system", "content": prompt_manager.render_system_prompt(fragments)},

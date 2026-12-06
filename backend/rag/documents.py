@@ -1,6 +1,6 @@
 """知识文档层：读取 knowledge/ 下的 Markdown、解析 frontmatter、转成公开 Citation。
 
-对标小哲 L41 `rag/documents.py`。职责边界：
+职责边界：
 
 - 本模块只做「文件 → 元数据 + 正文 / Citation」
 - 切块、建索引、检索分别在 `knowledge_base` / `index_cache` / `vector_store`
@@ -87,7 +87,7 @@ def load_source_documents() -> list[SourceDocument]:
 
 @lru_cache(maxsize=None)
 def load_knowledge_citation(name: str) -> Citation:
-    """按文件名加载知识文件并转成 Citation（L41 同款 API）。
+    """按文件名加载知识文件并转成 Citation（同款 API）。
 
     `name` 只允许是 knowledge/ 下的文件名，不接受 `../` 或绝对路径。
     """

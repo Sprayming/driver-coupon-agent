@@ -1,7 +1,7 @@
 """Task 9 验证：按 release 构建生产索引与聊天链路灰度路由（TR-9.1 / TR-9.2）。
 
 TR-9.1：candidate/stable 两类司机同问得到不同知识版本，索引 version 各自带 release 前缀；
-TR-9.2：lifecycle 开关关闭时走 L16 全局单索引，release 路由信息为 None。
+TR-9.2：lifecycle 开关关闭时走旧链路全局单索引，release 路由信息为 None。
 """
 
 from __future__ import annotations
@@ -94,7 +94,7 @@ def test_tr9_1_chat_route_differs_by_driver(db_with_seed, monkeypatch):
 
 
 def test_tr9_2_lifecycle_off_uses_global_index(db_with_seed, monkeypatch):
-    """开关关闭时走 L16 全局单索引：version 不带 release 前缀，release 路由为 None。"""
+    """开关关闭时走旧链路全局单索引：version 不带 release 前缀，release 路由为 None。"""
 
     monkeypatch.setattr(settings, "KNOWLEDGE_LIFECYCLE_ENABLED", False)
     _patch_embeddings(monkeypatch)

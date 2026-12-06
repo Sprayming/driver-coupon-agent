@@ -59,7 +59,7 @@ def retrieve(
 ) -> list:
     """按开关组合跑一遍检索链路，返回排序后的候选。
 
-    course_style=True 时模拟课程 L41：单查询、向量 + 关键词取 max、
+    course_style=True 时模拟同款：单查询、向量 + 关键词取 max、
     双路都命中加 0.08，直接截 4 条出结果（无 BM25、无 rerank、无候选池分层）。
     """
     message = case["question"]

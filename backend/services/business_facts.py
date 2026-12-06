@@ -1,12 +1,12 @@
-"""L17 司机域：实时业务事实服务。
+"""司机域：实时业务事实服务。
 
-三道安全闸（照搬小哲 L17 services/business_facts.py 的 fail-closed 结构）：
+三道安全闸（fail-closed 结构）：
   1. 缺参数 → summary 解释缺什么，found=False
   2. 越权（user_matched=False）→ 事实不属于当前司机，found=False, user_matched=False
   3. driver_service 查不到 → found=False
 
 lookup 内部逻辑暂时 mock（等 driver_service_client.py 接真实端点后替换）。
-这故意保留空实现——小哲 L17 docstring 明写：「第 17 课先建立事实接入层，还没有开放 Tool Calling」，
+这故意保留空实现——原 docstring 明写：「先建立事实接入层，还没有开放 Tool Calling」，
 当前阶段重点是把安全边界和双链路分叉结构搭起来，lookup 内部调用等下一步接完 driver_service_get 再填。
 """
 
@@ -17,16 +17,17 @@ from integrations.driver_service_client import (
     driver_activity_fact_from_service,
     driver_daily_order_fact_from_service,
     driver_qualification_fact_from_service,
-    # L17 新增四类
+    # 新增四类
     driver_refund_fact_from_service,
     driver_coupon_fact_from_service,
     driver_verification_fact_from_service,
     driver_income_fact_from_service,
 )
+from tools.runtime_context import known_coupons_from_request
 from tools.tool_runtime import (
     summarize_driver_activity,
     summarize_driver_order_count,
-    # L17 新增四类 summary
+    # 新增四类 summary
     summarize_driver_refund,
     summarize_driver_refund_list,
     summarize_driver_coupons,
@@ -141,7 +142,7 @@ class BusinessFactService:
                 facts={"qualification": fact},
             )
 
-        # ── L17 新增四类：退款 / 卡券 / 核销 / 收入 ──
+        # ── 新增四类：退款 / 卡券 / 核销 / 收入 ──
 
         if need.kind == "driver_refund":
             fact, user_matched = driver_refund_fact_from_service(
@@ -170,19 +171,26 @@ class BusinessFactService:
             )
 
         if need.kind == "driver_coupon":
-            fact, user_matched = driver_coupon_fact_from_service(driver_id)
+            # 前端/评测已明确透传的卡券优先使用；没有时再回源司机域服务。
+            # 这样评测不依赖 8082 mock 是否启动，也让「已知事实」链路可验证。
+            known_coupons = known_coupons_from_request(request)
+            if known_coupons:
+                fact, user_matched, source = known_coupons, True, "runtime_context"
+            else:
+                fact, user_matched = driver_coupon_fact_from_service(driver_id)
+                source = "driver_service"
             if not user_matched:
                 return BusinessFactResult(
-                    source="driver_service", found=False, user_matched=False,
+                    source=source, found=False, user_matched=False,
                     summary="当前司机没有查询卡券的权限。",
                 )
             if fact is None or (isinstance(fact, list) and not fact):
                 return BusinessFactResult(
-                    source="driver_service", found=False,
+                    source=source, found=False,
                     summary="暂时没查到你的卡券数据。",
                 )
             return BusinessFactResult(
-                source="driver_service", found=True,
+                source=source, found=True,
                 summary=summarize_driver_coupons(fact),
                 facts={"coupons": fact},
             )

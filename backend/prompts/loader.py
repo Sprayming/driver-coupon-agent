@@ -1,6 +1,6 @@
 """Prompt Registry：按执行阶段和业务信号选择、排序并渲染稳定规则片段。
 
-对标小哲 L41 `prompts/loader.py`：
+参考 `prompts/loader.py`：
 
 - registry 只登记「规则片段」（security / role / contract / policy / capability）
 - 片段正文放在同名 `.md`，加载时做目录穿越校验
@@ -126,12 +126,12 @@ class PromptManager:
         return False
 
 
-# 模块级单例：与 L41 同名，供 answer_client / router_client / langchain_runtime 共用。
+# 模块级单例：供 answer_client / router_client / langchain_runtime 共用。
 prompt_manager = PromptManager()
 
 
 def load_prompt(name: str) -> str:
-    """兼容课程里按文件名直接读取的场景；新链路统一使用 PromptManager。"""
+    """兼容按文件名直接读取的场景；新链路统一使用 PromptManager。"""
 
     return prompt_manager.load(name.removesuffix(".md"))
 

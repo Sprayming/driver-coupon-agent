@@ -1,4 +1,4 @@
-"""L41 架构对齐：runtime_context / answer_client / cost governance 三轮补齐。
+"""架构对齐：runtime_context / answer_client / cost governance 三轮补齐。
 
 守三件事：
 1. 敏感信息（手机号/身份证/银行卡）进模型前必须打码；
@@ -137,7 +137,7 @@ def test_budget_warning_triggers_above_limit():
     assert budget_warning(summary, budget_tokens=0) is None
 
 
-# ── L41 Prompt Registry 对齐 ──
+# ── Prompt Registry 对齐 ──
 
 
 def test_prompt_registry_selects_fragments_by_phase():
@@ -166,7 +166,7 @@ def test_prompt_registry_rejects_path_traversal():
 
 
 def test_l41_thin_wrappers_available():
-    """L41 的 6 个薄包装入口必须可用（实现可在原模块）。"""
+    """薄包装入口必须可用（实现可在原模块）。"""
 
     from observability.trace import public_trace_summary, record_trace_events
     from prompts.loader import load_prompt
@@ -193,7 +193,7 @@ def test_l41_thin_wrappers_available():
     assert summary["hidden_cot_exposed"] is False
 
 
-# ── L34/L35 对齐：上下文压缩 + 脱敏 ──
+# ── 对齐：上下文压缩 + 脱敏 ──
 
 
 def test_build_context_compresses_and_redacts_history():

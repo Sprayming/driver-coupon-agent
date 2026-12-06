@@ -1,4 +1,4 @@
-"""L18 司机域：把工具契约包装成 LangChain StructuredTool。
+"""司机域：把工具契约包装成 LangChain StructuredTool。
 
 LangChain 看到的是 StructuredTool（name/description/args schema），
 每个工具内部仍回到后端 execute_tool_action 跑三道安全闸。

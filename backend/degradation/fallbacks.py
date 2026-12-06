@@ -1,4 +1,4 @@
-﻿"""L21：错误降级策略。工具超时、模型不可用和高风险动作都在这里给稳定兜底。
+"""错误降级策略。工具超时、模型不可用和高风险动作都在这里给稳定兜底。
 
 核心设计：
 - 高风险操作（发起退款、申请补偿、修改订单）→ 直接拦截，转人工审批
@@ -14,16 +14,16 @@ from typing import Any
 class ModelServiceError(Exception):
     """模型服务不可用时抛出。
 
-    L21 的 compose_model_answer / Agent 编排层用 try/except 兜住：
+    compose_model_answer / Agent 编排层用 try/except 兜住：
     工具链路已完成核验的情况下，即使模型挂了也能用模板口径返回结果。
     """
     pass
 
 
 def compose_model_answer(observation: Any, user_message: str) -> str:
-    """执行 compose_model_answer 对应的课程逻辑。
+    """执行 compose_model_answer 对应的内部逻辑。
 
-    课程演示用故障注入：真实生产系统应通过模型客户端异常或健康状态判断服务不可用。
+    演示用故障注入：真实生产系统应通过模型客户端异常或健康状态判断服务不可用。
     """
     if "模型抽风" in user_message:
         raise ModelServiceError("模型服务暂时不可用。")

@@ -1,11 +1,11 @@
-﻿"""第 14 课卡券版 reranker 重排。
+"""卡券版 reranker 重排。
 
-课程主线：召回负责「宽」，重排负责「精」。
+主线：召回负责「宽」，重排负责「精」。
 - 默认模式：本地轻量规则模拟 reranker 的排序信号（本质就是加减分），零网络延迟；
 - 商业模式：配好 Key 并打开开关后，调外部 `/rerank`（Qwen3-Reranker-8B）做真正的交叉注意力精排；
 - 兜底：商业 reranker 调用失败或返回空，自动回退到轻量规则，回答链路不因外部服务挂掉而中断。
 
-L14 方案 Y 的落点也在这一层：召回层不再硬过滤 historical 片段，
+方案 Y 的落点也在这一层：召回层不再硬过滤 historical 片段，
 「用户没问历史才降权」这个软信号必须由 reranker 来给。
 """
 
@@ -30,7 +30,7 @@ from rag.query_rewrite import normalize_query
 
 
 # 轻量重排规则的加减分权重。
-# 课程版是 current +0.22 / expired -0.25 / promotion +0.12 / 结算页 +0.08 / 非活动 -0.08；
+# 内部版是 current +0.22 / expired -0.25 / promotion +0.12 / 结算页 +0.08 / 非活动 -0.08；
 # 本项目换成卡券业务的对应规则，权重沿用同一量级：单项不超过 0.25，
 # 保证「重排是微调向量排序」，而不是把初召回的分完全推翻。
 REASON_WEIGHTS: dict[str, float] = {
@@ -60,7 +60,8 @@ def explain_rerank_reasons(query: str, hit: KnowledgeHit, asks_for_history: bool
     if hit.chunk.effective_status == "active" and "当前" in query_text:
         reasons.append("现行有效规则加权")
 
-    # ② 历史片段信号（L14 方案 Y 的核心）：用户没问历史才降权；明确问了要正向加权，
+    # ② 历史片段信号（ 方案 Y 的核心）：用户没问历史才降权；明确问了要正向加权，
+
     # 否则 BM25 通道把通用活动规则的基础分抬高后，historical 只「不扣分」会被挤出 Top-K。
     if hit.chunk.effective_status == "historical":
         if asks_for_history:
@@ -92,10 +93,12 @@ def rerank_candidates_lightweight(query: str, candidates: list[KnowledgeHit]) ->
     asks_for_history = query_asks_for_history(query)
     reranked: list[KnowledgeHit] = []
     for hit in candidates:
-        # L14 旧基准（注释保留，不删）：基准分显式用 vector_score，
+        #  旧基准（注释保留，不删）：基准分显式用 vector_score，
+
         # 两者此时相等，但写清楚「重排是在向量分上加减」更不容易在后续改动里串味。
         # score = hit.vector_score
-        # L15 新基准：hybrid 融合后 hit.score 已经是「双路取 max + 场景/时效小权重」的综合分，
+        #  新基准：hybrid 融合后 hit.score 已经是「双路取 max + 场景/时效小权重」的综合分，
+
         # 重排在这个新基准上微调；否则关键词通道捞进来的片段（vector_score 可能为 0）永远翻不了身。
         score = hit.score
         reasons = explain_rerank_reasons(query, hit, asks_for_history)
@@ -104,7 +107,8 @@ def rerank_candidates_lightweight(query: str, candidates: list[KnowledgeHit]) ->
 
         # 加减分后可能越界，统一夹到 [0, 1]，避免和 KnowledgeHit 的字段约束打架。
         final_score = round(max(0.0, min(1.0, score)), 3)
-        # L15：保留 merge 阶段写入的召回来源原因（vector召回/keyword召回/场景命中等），
+        # ：保留 merge 阶段写入的召回来源原因（vector召回/keyword召回/场景命中等），
+
         # rerank 自己的加减分原因追加在后，调试台能看到「进池 → 精排」的完整理由链。
         combined_reasons = [*hit.rerank_reasons, *reasons]
         reranked.append(
@@ -176,7 +180,8 @@ def rerank_candidates_with_commercial_model(
         raw_score = item.get("relevance_score", item.get("score", candidates[index].score))
         final_score = round(max(0.0, min(1.0, float(raw_score))), 3)
         reasons = explain_rerank_reasons(query, candidates[index], query_asks_for_history(query))
-        # L15：和轻量模式同一口径，保留 merge 阶段的召回来源原因再追加 rerank 原因。
+        # ：和轻量模式同一口径，保留 merge 阶段的召回来源原因再追加 rerank 原因。
+
         combined_reasons = [*candidates[index].rerank_reasons, *reasons]
         ranked.append(
             candidates[index].model_copy(

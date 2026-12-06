@@ -1,4 +1,4 @@
-"""RAG 质量检查与低置信判断（L12）。"""
+""" RAG 质量检查与低置信判断（）。 """
 
 from __future__ import annotations
 
@@ -17,13 +17,17 @@ from rag.vector_store import retrieve_by_vector, merge_candidates, keyword_retri
 # Task 15：评测链路也用 release 索引 + RBAC，确保多角色/越权检测真实生效。
 from rag.index_cache import get_release_index
 from store.releases import get_allowed_kb_ids, get_allowed_audiences
-# L13：评测和线上走同一条「归一化 -> 意图 -> 查询改写 -> 检索」链路，否则测的不是真实表现。
+# ：评测和线上走同一条「归一化 -> 意图 -> 查询改写 -> 检索」链路，否则测的不是真实表现。
+
 from rag.intent import classify_intent
 from rag.query_rewrite import normalize_query, rewrite_retrieval_query
-# L14：线上链路又加了 reranker，评测必须同样走「合并候选 -> 精排」，
-# 否则评测还在测 L13 的老链路，分数对不上线上表现。
+# ：线上链路又加了 reranker，评测必须同样走「合并候选 -> 精排」，
+
+# 否则评测还在测  的老链路，分数对不上线上表现。
+
 from rag.reranker import rerank_candidates
-# L15：线上链路再加检索前计划和关键词通道，评测同步走 hybrid 全链路。
+# ：线上链路再加检索前计划和关键词通道，评测同步走 hybrid 全链路。
+
 from rag.planning import pre_retrieval_plan
 
 def load_quality_cases() -> list[RagQualityCase]:
@@ -68,7 +72,8 @@ def evaluate_quality_case(
         allowed_kb_ids = get_allowed_kb_ids(case.runtime_role)
         allowed_audiences = get_allowed_audiences(case.runtime_role)
 
-    # 3. 评测链路（L13-L15 全链路 + Task 11 RBAC + Task 13 BM25）。
+    # 3. 评测链路（- 全链路 + Task 11 RBAC + Task 13 BM25）。
+
     intent_result = classify_intent(normalize_query(case.question))
     rewrite = rewrite_retrieval_query(case.question, intent_result.intent)
     plan = pre_retrieval_plan(case.question, intent_result, rewrite)

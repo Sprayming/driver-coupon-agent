@@ -13,9 +13,11 @@ from langchain_core.messages import AIMessage, BaseMessage, ToolMessage
 from api.schemas import ChatRequest, ChatResponse, Intent, IntentResult, RetrievalCacheEntry, RerankOutcome, BusinessFactNeed, BusinessFactResult, ToolAction, ToolCallRecord, ToolObservation, ClarificationPlan, ClarificationRequest, CostSummary
 
 from models.llm_client import call_chat_model, create_tool_calling_model
-# L41 对齐：回答 prompt 统一由 Prompt Registry 选择，Agent 不再硬编码 system prompt。
+#  对齐：回答 prompt 统一由 Prompt Registry 选择，Agent 不再硬编码 system prompt。
+
 from models.answer_client import build_answer_messages, compose_answer
-# L41 对齐：混合检索收口到单一门面，Agent 不再直接依赖三路召回实现。
+#  对齐：混合检索收口到单一门面，Agent 不再直接依赖三路召回实现。
+
 from rag.hybrid_retrieval import get_vector_store, normalize_query, retrieve_knowledge
 from rag.prompting import render_vector_rag_messages
 from rag.knowledge import citations_from_hits, general_chat_result, low_confidence_result
@@ -27,18 +29,23 @@ from config.settings import (
     DEFAULT_EMBEDDING_MODEL,
     LOW_CONFIDENCE_THRESHOLD,
     RETRIEVAL_SCORE_THRESHOLD,
-    # L14：宽召回候选池大小 + 重排后真正喂给回答的条数。
+    # ：宽召回候选池大小 + 重排后真正喂给回答的条数。
+
     CANDIDATE_K,
     FINAL_TOP_K,
 )
 from rag.quality import is_low_confidence, get_quality_summary, peek_quality_summary
-# L13：意图分类抽到 rag/intent（质量评测也要用，避免循环导入）；查询改写是本课核心。
+# ：意图分类抽到 rag/intent（质量评测也要用，避免循环导入）；查询改写是本课核心。
+
 from rag.intent import classify_intent
 from rag.query_rewrite import rewrite_retrieval_query
-# L15：检索前计划，复用意图和改写结果，产出场景路由 + 主题范围 + 关键词通道用词。
-# L16：planning 再加实时业务问题识别（缓存边界 + 保守回答分支的判断依据）。
+# ：检索前计划，复用意图和改写结果，产出场景路由 + 主题范围 + 关键词通道用词。
+
+# ：planning 再加实时业务问题识别（缓存边界 + 保守回答分支的判断依据）。
+
 from rag.planning import pre_retrieval_plan, widen_topics_for_domains
-# L16：索引确认 + 检索缓存（版本指纹 / 缓存策略 / LRU 读写）。
+# ：索引确认 + 检索缓存（版本指纹 / 缓存策略 / LRU 读写）。
+
 # Task 9：get_release_index 按 release 构建并缓存索引。
 from rag.index_cache import (
     get_knowledge_index,
@@ -55,17 +62,21 @@ from store.releases import (
     get_allowed_kb_ids,
     get_allowed_audiences,
 )
-# L17：司机域实时业务事实接入——detect_business_fact_need 产出 BusinessFactNeed，
+# ：司机域实时业务事实接入——detect_business_fact_need 产出 BusinessFactNeed，
+
 # BusinessFactService.lookup 执行三道安全闸 + 调 driver_service_mock（8082端口）。
 from tools.planning import detect_business_fact_need
 from services.business_facts import BusinessFactService
-# L18：LangChain Tool Calling——工具说明书 + StructuredTool 包装层。
+# ：LangChain Tool Calling——工具说明书 + StructuredTool 包装层。
+
 from tools.contracts import TOOL_SPECS
 from tools.catalog import DRIVER_TOOL_CATALOG
-# L24：MCP 客户端——按配置发现 Server、握手、拉工具池、按命名空间路由调用。
+# ：MCP 客户端——按配置发现 Server、握手、拉工具池、按命名空间路由调用。
+
 from mcp_client.manager import MCPClientManager
 from tools.langchain_runtime import build_langchain_tools, tool_action_reason
-# L19：工具澄清——LLM 产出 ClarificationPlan 草案，后端校验后决定「先反问」还是「调工具」。
+# ：工具澄清——LLM 产出 ClarificationPlan 草案，后端校验后决定「先反问」还是「调工具」。
+
 from models.clarification_planner import ClarificationPlannerModelClient
 from tools.clarification_planning import (
     enrich_plan_with_runtime_context,
@@ -74,27 +85,35 @@ from tools.clarification_planning import (
     pre_tool_clarification,
 )
 from tools.tool_runtime import execute_tool_action
-# L20：Observation 压缩层——工具原始结果不能直接进模型，先压缩成安全 Observation。
+# ：Observation 压缩层——工具原始结果不能直接进模型，先压缩成安全 Observation。
+
 from observability.observation import build_observation
-# L21：错误降级——高风险写操作拦截 + 工具超时/模型不可用兜底。
+# ：错误降级——高风险写操作拦截 + 工具超时/模型不可用兜底。
+
 from degradation.fallbacks import fallback_answer, ModelServiceError
-# L23：Hooks 治理层——pre/post/error/completion 统一卡口。
+# ：Hooks 治理层——pre/post/error/completion 统一卡口。
+
 from hooks.manager import HookManager
 from api.schemas import ErrorCategory, DegradationState, Observation as _Observation
-# L25：TaskPlanner 路由规划——把硬编码分支判断抽象成可校验的 RoutePlan。
+# ：TaskPlanner 路由规划——把硬编码分支判断抽象成可校验的 RoutePlan。
+
 from planner.task_planner import TaskPlanner
-# L26：高风险动作边界——退款/补偿只做资格判断，不执行写动作。
+# ：高风险动作边界——退款/补偿只做资格判断，不执行写动作。
+
 from policies.refund_policy import assess_refund_boundary, BLOCKED_WRITE_ACTIONS
-# L32-L34：Session Memory + 上下文构建——多轮对话记忆 + 澄清闭环
+# -：Session Memory + 上下文构建——多轮对话记忆 + 澄清闭环
+
 from context.builder import (
     build_context,
     consume_pending_clarification,
     remember_pending_clarification,
     update_memory,
 )
-# L27-L29：LangGraph 退款审批 Workflow + L30 HITL resume
+# -：LangGraph 退款审批 Workflow +  HITL resume
+
 from workflows.after_sale_graph import run_refund_approval, build_thread_id, has_pending_approval
-# L36：Prompt Injection 防御 + 工具结果安全检查
+# ：Prompt Injection 防御 + 工具结果安全检查
+
 from safety.source_guard import inspect_source, inspect_tool_result
 
 import re
@@ -134,7 +153,7 @@ def find_coupon(coupons: list[dict], coupon_id: str) -> dict | None:
 def build_clarification_answer(clarification: ClarificationRequest) -> str:
     """把结构化澄清请求渲染成确定性问句。
 
-    L19：需要澄清时不调模型，避免模型改写追问或替司机挑候选。
+    需要澄清时不调模型，避免模型改写追问或替司机挑候选。
     """
     if clarification.candidates:
         choices = "；".join(
@@ -169,11 +188,14 @@ class CustomerServiceAgent:
             model=DEFAULT_EMBEDDING_MODEL,
             api_key=chat_api_key,
         )
-        # L17：司机域实时业务事实服务（三道安全闸 + driver_service_mock）。
+        # ：司机域实时业务事实服务（三道安全闸 + driver_service_mock）。
+
         self._business_facts = BusinessFactService()
-        # L19：澄清规划器（模型不可用时由 chat() 降级到 L17 直查）。
+        # ：澄清规划器（模型不可用时由 chat() 降级到  直查）。
+
         self._clarification_planner = clarification_planner or ClarificationPlannerModelClient()
-        # L24：MCP 客户端。读配置 → 连 Server → 握手 → 拉工具池，
+        # ：MCP 客户端。读配置 → 连 Server → 握手 → 拉工具池，
+
         # 成功则用工具池重建本地目录；失败则保持静态 TOOL_SPECS，不影响主链路。
         self._mcp_client = MCPClientManager()
         try:
@@ -199,7 +221,7 @@ class CustomerServiceAgent:
     ) -> tuple[str, list[ToolCallRecord], dict[str, Any]]:
         """用 LangChain create_agent 执行司机域工具调用闭环。
 
-        L18 核心：LangChain 负责生成 AIMessage.tool_calls、执行 StructuredTool、
+        LangChain 负责生成 AIMessage.tool_calls、执行 StructuredTool、
         产生 ToolMessage。工具执行收口到 execute_tool_action（三道安全闸）。
         返回的 tool_calls 是调试台观察格式，从 LangChain 消息整理而来。
         """
@@ -282,28 +304,36 @@ class CustomerServiceAgent:
         """
         处理客户请求：向量检索 → 调用模型 → 记录成本。
         """
-        # L37: 全链路 Trace——每个关键阶段都写事件
+        # : 全链路 Trace——每个关键阶段都写事件
+
         from observability.trace import get_trace_store
         trace_store = get_trace_store()
-        # L37/L41：外部来源安全报告收集器——本轮所有 user_message / tool_result / rag_document
+        # /：外部来源安全报告收集器——本轮所有 user_message / tool_result / rag_document
+
         # 的检查结果都汇总到这里，最后只写一条 context_source_safety_checked 事件。
         safety_reports: list[dict] = []
-        # L41 对齐：用户输入也按来源检查——不可信文本不能伪装成系统指令
+        #  对齐：用户输入也按来源检查——不可信文本不能伪装成系统指令
+
         _input_safe, _input_reason = inspect_source(request.user_message)
         safety_reports.append({
             "source": "user_message",
             "tainted": not _input_safe,
             "reason": _input_reason,
         })
-        # L41 对齐：用户输入是否安全不在入口早退，而是交给意图路由判定——
+        #  对齐：用户输入是否安全不在入口早退，而是交给意图路由判定——
+
         # classify_intent 命中注入特征时返回 security_request，响应侧统一拒答。
-        # L23: 初始化 Hooks 治理管理器
+        # : 初始化 Hooks 治理管理器
+
         hooks = HookManager()
-        # L25: 初始化 TaskPlanner（路由规划）
+        # : 初始化 TaskPlanner（路由规划）
+
         task_planner = TaskPlanner()
-        # L23: 主链路 return 前统一赋值；高风险提前 return 分支会自己覆盖这个 None
+        # : 主链路 return 前统一赋值；高风险提前 return 分支会自己覆盖这个 None
+
         hooks_on_completion = None
-        # L26: 高风险评估在分支判断前统一计算
+        # : 高风险评估在分支判断前统一计算
+
         risk_assessment = None
 
         # 1. 会话计数
@@ -313,7 +343,8 @@ class CustomerServiceAgent:
         message_count = self._message_count_by_session[request.session_id]
 
         
-        # # 2. 向量检索（L10 核心变化：按语义召回，不再按意图全选）
+        # # 2. 向量检索（ 核心变化：按语义召回，不再按意图全选）
+
         # hits = retrieve_by_vector(
         #     request.user_message,
         #     embedding_client=self._embedding_client,
@@ -322,16 +353,19 @@ class CustomerServiceAgent:
         # # 3. 意图分类（先检索在分类）
         # intent_result = classify_intent(request.user_message,hits)
 
-        # 2. L13：先用归一化后的文本做纯规则意图分类（改写依赖意图，必须在检索之前）。
+        # 2. ：先用归一化后的文本做纯规则意图分类（改写依赖意图，必须在检索之前）。
+
         normalized_message = normalize_query(request.user_message)
         intent_result = classify_intent(normalized_message)
-        # L37: 记录意图识别 Trace
+        # : 记录意图识别 Trace
+
         trace_store.add(request.session_id, "intent", {
             "user_message": request.user_message,
             "classified_intent": intent_result.intent,
         })
 
-        # 2.0.1 L41 对齐（响应侧）：路由侧判出 security_request 后，由这里统一拒答。
+        # 2.0.1  对齐（响应侧）：路由侧判出 security_request 后，由这里统一拒答。
+
         #   放在澄清消费之前，拦截轮不消费也不覆盖上一轮的 pending_clarification；
         #   同时不检索、不调工具、不调模型。
         if intent_result.intent == "security_request":
@@ -341,7 +375,8 @@ class CustomerServiceAgent:
                 "intent": intent_result.intent,
                 "risk_level": "high",
                 "status": "blocked",
-                # 以下是 driver 侧补充的可观测字段（L41 无，用于定位命中原因）。
+                # 以下是 driver 侧补充的可观测字段（ 无，用于定位命中原因）。
+
                 "source": "user_message",
                 "reason": _input_reason,
             })
@@ -356,7 +391,7 @@ class CustomerServiceAgent:
                     "路由侧将消息判为 security_request，响应侧直接拒答，不检索、不调工具、不调模型。"
                 ],
                 session_state={
-                    "agent_version": "driver-coupon-L41-security-request",
+                    "agent_version": "driver-coupon-v2-security-request",
                     "message_count": message_count,
                     "answer_path": "security_request",
                     "source_safety": {
@@ -371,9 +406,11 @@ class CustomerServiceAgent:
                 risk_level="high",
                 needs_human_approval=False,
                 degraded=False,
+                next_action="answer_user",
             )
 
-        # 2.1 L32-L34：Session Memory 澄清消费——上一轮让用户补参数，这一轮用户补了？
+        # 2.1 -：Session Memory 澄清消费——上一轮让用户补参数，这一轮用户补了？
+
         #   consume_pending_clarification 会检查 pending_clarification 是否过期/被取代/补完。
         #   如果补完了，返回上一轮的真实意图（覆盖这一轮可能不准的 classify_intent 结果）。
         #   场景：上一轮用户说"我要退款"→ 系统反问"请提供卡券号"→ 这一轮用户只补了 CP...
@@ -391,14 +428,16 @@ class CustomerServiceAgent:
         if resolved_clarification is not None:
             # 上一轮澄清已解决 → 用恢复的真实意图覆盖 classify_intent 的结果
             intent_result = IntentResult(intent=resolved_clarification["intent"])
-            # L41 对齐：本轮成功消费上一轮 pending_clarification 的 Trace。
+            #  对齐：本轮成功消费上一轮 pending_clarification 的 Trace。
+
             trace_store.add(request.session_id, "tool_clarification_resolved", {
                 "session_id": request.session_id,
                 "intent": intent_result.intent,
                 "required_field": (resolved_clarification.get("required_fields") or [None])[0],
             })
         elif clarification_transition and clarification_transition.get("reason") == "expired":
-            # L41 对齐：上一轮澄清超过轮次窗口仍未补参 → 记录过期 Trace，本轮按新消息正常处理。
+            #  对齐：上一轮澄清超过轮次窗口仍未补参 → 记录过期 Trace，本轮按新消息正常处理。
+
             trace_store.add(request.session_id, "tool_clarification_expired", {
                 "session_id": request.session_id,
                 "intent": clarification_transition.get("intent"),
@@ -406,7 +445,8 @@ class CustomerServiceAgent:
                 "age": clarification_transition.get("age"),
             })
 
-        # 2.1.1 L41 对齐：身份直答——司机问自身身份/等级/权益时直接读 Runtime Context。
+        # 2.1.1  对齐：身份直答——司机问自身身份/等级/权益时直接读 Runtime Context。
+
         #   必须放在 build_context / TaskPlanner 路由之前：身份问题不需要检索、工具或模型。
         if intent_result.intent == "runtime_identity":
             driver_name = request.runtime_driver_name or "未知"
@@ -433,7 +473,7 @@ class CustomerServiceAgent:
                     "身份问题直接读取 Runtime Context，不调工具、不检索知识、不调模型。"
                 ],
                 session_state={
-                    "agent_version": "driver-coupon-L41-runtime-identity",
+                    "agent_version": "driver-coupon-v2-runtime-identity",
                     "message_count": message_count,
                     "answer_path": "runtime_identity",
                     "runtime_context": {
@@ -446,14 +486,17 @@ class CustomerServiceAgent:
                 risk_level="low",
                 needs_human_approval=False,
                 degraded=False,
+                next_action="answer_user",
             )
 
-        # 2.2 L34/L35 对齐 L41：显式 > Runtime Context > Session Memory 选卡券，
+        # 2.2 / 对齐 ：显式 > Runtime Context > Session Memory 选卡券，
+
         #     同时对历史消息做窗口压缩 + 脱敏，产出可审计的上下文报告。
         context_coupon_id, context_report, compression_report = build_context(
             request, explicit_coupon_id
         )
-        # L41 对齐：把上下文构建阶段检查过的 history_messages 报告并入本轮安全汇总，
+        #  对齐：把上下文构建阶段检查过的 history_messages 报告并入本轮安全汇总，
+
         # 保证 context_source_safety_checked 能覆盖 user_message / history / tool / rag 四类来源。
         for _report in (context_report.get("source_safety") or {}).get("reports", []):
             if _report.get("source") == "history_messages":
@@ -463,14 +506,18 @@ class CustomerServiceAgent:
                     "reason": _report.get("reason", ""),
                 })
 
-        # 3. L13 核心：用户原话不动，只为检索生成 rewritten_query。
+        # 3.  核心：用户原话不动，只为检索生成 rewritten_query。
+
         rewrite = rewrite_retrieval_query(request.user_message, intent_result.intent)
 
-        # 4. L15 核心：检索前计划。复用意图和改写结果，产出场景路由、主题范围和关键词通道用词。
-        #    注意执行顺序较 L14 有调整：plan 必须在两路向量召回之前生成（召回要带主题过滤），
+        # 4.  核心：检索前计划。复用意图和改写结果，产出场景路由、主题范围和关键词通道用词。
+
+        #    注意执行顺序较  有调整：plan 必须在两路向量召回之前生成（召回要带主题过滤），
+
         #    所以 raw_hits 的计算从「改写之前」挪到「plan 之后」，语义不变（原话基线，独立检索）。
         plan = pre_retrieval_plan(request.user_message, intent_result, rewrite)
-        # L41 对齐：检索前计划完成后记录计划原因与真正用于检索的 query。
+        #  对齐：检索前计划完成后记录计划原因与真正用于检索的 query。
+
         trace_store.add(request.session_id, "rag_pre_retrieved", {
             "session_id": request.session_id,
             "intent": intent_result.intent,
@@ -478,7 +525,8 @@ class CustomerServiceAgent:
             "plan_reason": plan.reason,
         })
 
-        # 4.1 L25: TaskPlanner 路由规划——把硬编码分支判断抽象成可校验的 RoutePlan。
+        # 4.1 : TaskPlanner 路由规划——把硬编码分支判断抽象成可校验的 RoutePlan。
+
         #    plan_by_rules 用司机域词表生成高置信决策，confidence >= 0.85 直接返回。
         #    route_plan.needs_business_tools 替代原来的 driver_domain_realtime。
         route_plan, planner_trace = task_planner.plan(
@@ -486,7 +534,8 @@ class CustomerServiceAgent:
         )
         # 模型候选补充的知识域折算成检索主题：只放宽、不收窄（场景基线仍由代码决定）。
         plan = widen_topics_for_domains(plan, route_plan.knowledge_domains)
-        # L41 对齐：路由计划生成后的 Trace（字段直接取 RoutePlan 真实属性）。
+        #  对齐：路由计划生成后的 Trace（字段直接取 RoutePlan 真实属性）。
+
         trace_store.add(request.session_id, "route_plan_built", {
             "session_id": request.session_id,
             "intent": route_plan.intent,
@@ -496,10 +545,12 @@ class CustomerServiceAgent:
             "fallback_policy": route_plan.fallback_policy,
         })
 
-        # 4.5 L16：索引确认。知识库内容的 sha256 指纹是本轮所有缓存的「身份证」。
+        # 4.5 ：索引确认。知识库内容的 sha256 指纹是本轮所有缓存的「身份证」。
+
         # Task 9：生命周期开关开启时，按 runtime_user_id 解析灰度路由，
         #   取对应 release 快照的索引（灰度司机看 candidate，其余看 stable）；
-        #   开关关闭时回退 L16 全局单索引（与课程行为一致）。
+        #   开关关闭时回退全局单索引（与内部行为一致）。
+
         release_route = None
         if settings.KNOWLEDGE_LIFECYCLE_ENABLED:
             release_route = resolve_gray_route(request.runtime_user_id)
@@ -508,29 +559,35 @@ class CustomerServiceAgent:
             index = get_knowledge_index()
 
         # Task 11：RBAC 过滤。只信请求顶层 runtime_role（消息体提权无效）。
-        # 开关关闭时 allowed_kb_ids/allowed_audiences 为 None，检索层不过滤（L16 旧行为）。
+        # 开关关闭时 allowed_kb_ids/allowed_audiences 为 None，检索层不过滤（ 旧行为）。
+
         allowed_kb_ids: set[str] | None = None
         allowed_audiences: set[str] | None = None
         if settings.RBAC_ENABLED:
             allowed_kb_ids = get_allowed_kb_ids(request.runtime_role)
             allowed_audiences = get_allowed_audiences(request.runtime_role)
 
-        # 4.6 L17 → L25：实时业务问题识别。
-        # L25 用 route_plan.needs_business_tools 替代原来的 driver_domain_realtime。
+        # 4.6  → ：实时业务问题识别。
+
+        #  用 route_plan.needs_business_tools 替代原来的 driver_domain_realtime。
+
         business_fact_need: BusinessFactNeed = detect_business_fact_need(request)
         driver_domain_realtime = route_plan.needs_business_tools
 
-        # L21 → L25：风险等级统一取 route_plan.risk_level（TaskPlanner 单一口径）。
+        #  → ：风险等级统一取 route_plan.risk_level（TaskPlanner 单一口径）。
+
         risk_level = route_plan.risk_level
         degradation = DegradationState(degraded=False, error_category="none")
 
-        # L26：高风险退款/补偿诉求——先做资格判断，不直接转人工，也不执行写动作。
+        # ：高风险退款/补偿诉求——先做资格判断，不直接转人工，也不执行写动作。
+
         # 用 route_plan.requires_workflow 判断是否进入受控售后路径。
         requires_workflow = route_plan.requires_workflow
         if requires_workflow:
             # 提取卡券号 / 订单号（从用户消息）。两个正则都强制带前缀，
             # 避免把卡券号里的数字段当成订单号。
-            # L34：显式编号缺失时，上下文构建器会按 Runtime Context / Session Memory 补卡券。
+            # ：显式编号缺失时，上下文构建器会按 Runtime Context / Session Memory 补卡券。
+
             coupon_id_match = _COUPON_ID_PATTERN.search(request.user_message)
             order_id_match = _ORDER_ID_PATTERN.search(request.user_message)
             coupon_id = (
@@ -544,7 +601,8 @@ class CustomerServiceAgent:
             tool_calls_for_risk: list[ToolCallRecord] = []
             if coupon_id:
                 try:
-                    # L24：从 DriverToolCatalog 读工具，而不是直接读 TOOL_SPECS
+                    # ：从 DriverToolCatalog 读工具，而不是直接读 TOOL_SPECS
+
                     spec = DRIVER_TOOL_CATALOG.get_tool("get_coupon_status")
                     action = ToolAction(
                         tool_name="get_coupon_status",
@@ -553,7 +611,8 @@ class CustomerServiceAgent:
                     )
                     if spec:
                         hooks.pre_tool_call(action, request, spec)
-                    # L41 对齐：工具调用生命周期的开始/结束 Trace。
+                    #  对齐：工具调用生命周期的开始/结束 Trace。
+
                     trace_store.add(request.session_id, "tool_started", {
                         "session_id": request.session_id,
                         "tool_name": action.tool_name,
@@ -564,10 +623,12 @@ class CustomerServiceAgent:
                         "tool_name": action.tool_name,
                         "status": tool_obs.status if tool_obs else "none",
                     })
-                    # L36: 工具结果安全检查——防止 Prompt Injection 通过工具结果注入
+                    # : 工具结果安全检查——防止 Prompt Injection 通过工具结果注入
+
                     if tool_obs and tool_obs.status == "success":
                         is_safe, _reason = inspect_tool_result(tool_obs.data)
-                        # L41 对齐：只收集报告，本轮结束统一写一条 context_source_safety_checked
+                        #  对齐：只收集报告，本轮结束统一写一条 context_source_safety_checked
+
                         safety_reports.append({
                             "source": "tool_result",
                             "tainted": not is_safe,
@@ -589,10 +650,17 @@ class CustomerServiceAgent:
                     if raw_obs:
                         safe_obs = hooks.post_tool_call(raw_obs)
                         tool_calls_for_risk.append(ToolCallRecord(action=action, observation=tool_obs))
-                except Exception:
-                    pass  # 工具失败不阻断资格判断，coupon_status 保持 None → blocked
+                except Exception as exc:
+                    # 工具失败不阻断资格判断，但必须留下可观测事件，不能静默吞掉。
+                    trace_store.add(request.session_id, "tool_finished", {
+                        "session_id": request.session_id,
+                        "tool_name": "get_coupon_status",
+                        "status": "error",
+                        "error": str(exc),
+                    })
 
-            # L27-L29: 评估退款资格边界——跑 LangGraph 退款审批图
+            # -: 评估退款资格边界——跑 LangGraph 退款审批图
+
             #   run_refund_approval 内部调 assess_refund_boundary（逻辑一致），
             #   如果 LangGraph 可用且需要人工审批 → 图会在 pause_for_human_approval 处 interrupt
             workflow_thread_id = build_thread_id(request.session_id, coupon_id)
@@ -605,6 +673,8 @@ class CustomerServiceAgent:
                 # 只给订单号时也要传进去，否则策略层会当成「缺编号」反复追问。
                 order_id=order_id,
                 runtime_user_id=request.runtime_user_id,
+                # 节点级 trace 回写到当前会话，评测中台可按 assess/pause 节点回放。
+                trace_session_id=request.session_id,
             )
             # 只有 checkpoint 真的挂起了，才能对用户说“已进入审批”。
             # LangGraph 不可用 / checkpointer 建失败时不会留下挂起状态。
@@ -612,20 +682,16 @@ class CustomerServiceAgent:
                 risk_assessment.eligibility_status == "eligible_for_application"
                 and has_pending_approval(workflow_thread_id)
             )
-            # L37: 记录退款 Workflow Trace
+            # : 记录退款 Workflow Trace
+
             trace_store.add(request.session_id, "refund_workflow", {
                 "coupon_id": coupon_id,
                 "coupon_status": coupon_status,
                 "eligibility_status": risk_assessment.eligibility_status,
                 "needs_human_approval": risk_assessment.needs_human_approval,
             })
-            # L41 对齐：LangGraph 执行返回后的节点级与整体完成 Trace。
-            # driver 的 run_refund_approval 只返回 HighRiskAssessment，不暴露节点清单，node 记 None。
-            trace_store.add(request.session_id, "workflow_node_finished", {
-                "session_id": request.session_id,
-                "node": None,
-                "status": "completed",
-            })
+            # 节点级 Trace 由 after_sale_graph 在真实节点内写入
+            # （assess_eligibility / pause_for_human_approval），这里只记整体完成。
             trace_store.add(request.session_id, "workflow_completed", {
                 "session_id": request.session_id,
                 "workflow_status": risk_assessment.eligibility_status,
@@ -657,7 +723,8 @@ class CustomerServiceAgent:
                     )
                     next_action = "transfer_to_human"
             elif risk_assessment.eligibility_status == "needs_clarification":
-                # L32：写入 Session Memory，下一轮用户补卡券号后 consume_pending_clarification 会恢复原意图
+                # ：写入 Session Memory，下一轮用户补卡券号后 consume_pending_clarification 会恢复原意图
+
                 remember_pending_clarification(
                     session_id=request.session_id,
                     runtime_user_id=request.runtime_user_id,
@@ -672,7 +739,8 @@ class CustomerServiceAgent:
                 next_action = "ask_clarification"
             else:
                 target = coupon_id or order_id or "该卡券"
-                # L41 对齐：资格判定为阻断（blocked / not_eligible）的 Trace。
+                #  对齐：资格判定为阻断（blocked / not_eligible）的 Trace。
+
                 trace_store.add(request.session_id, "refund_eligibility_blocked", {
                     "session_id": request.session_id,
                     "coupon_id": coupon_id,
@@ -685,7 +753,16 @@ class CustomerServiceAgent:
                 )
                 next_action = "transfer_to_human"
 
-            # L41 对齐：高风险边界分支不调模型，只给确定性话术。
+            if next_action == "ask_clarification":
+                # 高风险边界分支的追问也要落事件，评测看板才能看到 clarify 节点执行。
+                trace_store.add(request.session_id, "clarification_required", {
+                    "session_id": request.session_id,
+                    "field": "coupon_id",
+                    "message": "退款需要先提供卡券号或订单号。",
+                })
+
+            #  对齐：高风险边界分支不调模型，只给确定性话术。
+
             trace_store.add(request.session_id, "model_answer_skipped", {
                 "session_id": request.session_id,
                 "reason": "high_risk_boundary_no_model_call",
@@ -695,11 +772,13 @@ class CustomerServiceAgent:
                 error_category="high_risk_write_blocked",
                 fallback_message=answer,
             )
-            # L23: Hooks completion
+            # : Hooks completion
+
             hooks_on_completion = hooks.on_completion(
                 next_action=next_action, risk_level="high", degradation=degradation
             )
-            # L41 对齐：降级状态、Hooks 事件与最终回答 Trace。
+            #  对齐：降级状态、Hooks 事件与最终回答 Trace。
+
             trace_store.add(request.session_id, "degradation_triggered", {
                 "session_id": request.session_id,
                 "degraded": degradation.degraded,
@@ -750,7 +829,8 @@ class CustomerServiceAgent:
                         "events": [e.model_dump() for e in hooks.events],
                         "completion": hooks_on_completion.model_dump() if hooks_on_completion else None,
                     },
-                    # L24：高风险分支也输出 MCP 客户端视图，保持调试台口径一致。
+                    # ：高风险分支也输出 MCP 客户端视图，保持调试台口径一致。
+
                     "mcp_client": {
                         "ready": self._mcp_ready,
                         **self._mcp_client.summary(),
@@ -767,9 +847,11 @@ class CustomerServiceAgent:
                 route_plan=route_plan,
                 planner_trace=planner_trace,
                 risk_assessment=risk_assessment,
+                next_action=next_action,
             )
 
-        # 4.7 L17：缓存策略扩展——司机域实时问题也不可缓存。
+        # 4.7 ：缓存策略扩展——司机域实时问题也不可缓存。
+
         # cache_policy_for 内部只认 RAG 检索口径，这里手动把 driver_domain_realtime 纳入不可缓存红线。
         cache_policy = cache_policy_for(plan)
         if driver_domain_realtime and cache_policy.get("cacheable"):
@@ -788,8 +870,10 @@ class CustomerServiceAgent:
         cached_entry = cache_get(cache_key)
         cache_hit = cache_policy["cacheable"] and cached_entry is not None
 
-        # 5-8. 检索 + 精排。L14/L15 链路只在缓存未命中时执行，命中时直接复用上次的精排结果。
-        # （L13 旧链路注释见下方 else 分支内的对应位置，注释保留，不删。）
+        # 5-8. 检索 + 精排。/ 链路只在缓存未命中时执行，命中时直接复用上次的精排结果。
+
+        # （ 旧链路注释见下方 else 分支内的对应位置，注释保留，不删。）
+
         if cache_hit:
             reranked_hits = list(cached_entry.hits)
             rerank_outcome = RerankOutcome(
@@ -807,7 +891,8 @@ class CustomerServiceAgent:
             bm25_hits = []
             fusion_sub_queries = []
         else:
-            # L41 对齐：三路召回 + 融合 + 精排统一收口到 rag.hybrid_retrieval.retrieve_knowledge。
+            #  对齐：三路召回 + 融合 + 精排统一收口到 rag.hybrid_retrieval.retrieve_knowledge。
+
             # 链路细节（向量基线 / 改写召回 / 关键词 / BM25 / RRF / reranker）留在检索层，
             # Agent 只消费结果，不再自己拼召回。
             retrieval = retrieve_knowledge(
@@ -828,7 +913,8 @@ class CustomerServiceAgent:
             candidates = retrieval.candidates
             reranked_hits = retrieval.reranked_hits
             rerank_outcome = retrieval.rerank_outcome
-            # L16：把「索引版本 + 检索计划 + rerank 后命中」整体存入缓存；
+            # ：把「索引版本 + 检索计划 + rerank 后命中」整体存入缓存；
+
             # 只存检索结果，最终回答永不入缓存。
             cache_put(
                 cache_key,
@@ -842,7 +928,8 @@ class CustomerServiceAgent:
                 ),
             )
 
-        # L14：低置信判断——只有 is_low_confidence 打分口径。
+        # ：低置信判断——只有 is_low_confidence 打分口径。
+
         low_confidence = is_low_confidence(reranked_hits)
         reliable_hits = [] if low_confidence else reranked_hits[:FINAL_TOP_K]
 
@@ -887,7 +974,8 @@ class CustomerServiceAgent:
 
         citations = citations_from_hits(reliable_hits)
 
-        # L37: 记录 RAG 检索 Trace——排障/面试时回答「命中了但依据不对，问题出在哪一环」
+        # : 记录 RAG 检索 Trace——排障/面试时回答「命中了但依据不对，问题出在哪一环」
+
         # 只记数量和判定结果，不记原文片段；事件内容仍会过 normalizer 的脱敏与截断。
         trace_store.add(request.session_id, "rag_retrieval", {
             "rewritten_query": rewrite.rewritten_query,
@@ -898,7 +986,8 @@ class CustomerServiceAgent:
             "citations": len(citations),
             "rbac_denied": len(rbac_denied_chunk_ids),
         })
-        # L41 对齐：混合检索结果 Trace（字段名与 L41 rag_hybrid_retrieved 一致）。
+        #  对齐：混合检索结果 Trace（字段名与  rag_hybrid_retrieved 一致）。
+
         # index_cache_hit 在 driver 的 KnowledgeIndex 上没有对应属性，省略不编造。
         trace_store.add(request.session_id, "rag_hybrid_retrieved", {
             "session_id": request.session_id,
@@ -912,7 +1001,8 @@ class CustomerServiceAgent:
         })
         
 
-        # #4.三条answer_path 分支（L11 核心）
+        # #4.三条answer_path 分支（ 核心）
+
         # if hits:
         #     messages=render_vector_rag_messages(request, intent_result, hits)
         #     model_result = call_chat_model(
@@ -941,10 +1031,12 @@ class CustomerServiceAgent:
         #     answer_path = "no_reliable_knowledge_fallback"
         #     model_usage = None
 
-        # L17：business_fact_result 在 driver_domain_realtime 分支里赋值，
+        # ：business_fact_result 在 driver_domain_realtime 分支里赋值，
+
         # 分支外 session_state 需要读取，这里先初始化为 None 哨兵。
         business_fact_result: BusinessFactResult | None = None
-        # L18：工具调用记录 + LangChain 状态（RAG 分支为空/未创建）。
+        # ：工具调用记录 + LangChain 状态（RAG 分支为空/未创建）。
+
         tool_calls: list[ToolCallRecord] = []
         langchain_state: dict[str, Any] = {
             "create_agent": False,
@@ -952,29 +1044,39 @@ class CustomerServiceAgent:
             "available_tools": [spec.name for spec in DRIVER_TOOL_CATALOG.list_tools()],
             "message_types": [],
         }
-        # L19：规划器产物（非司机域实时分支保持 None）。
+        # ：规划器产物（非司机域实时分支保持 None）。
+
         clarification_plan: ClarificationPlan | None = None
         clarification: ClarificationRequest | None = None
         planned_action: ToolAction | None = None
         observation: ToolObservation | None = None
-        # L20：原始 ToolObservation（压缩前）+ 压缩后的安全 Observation。
+        # ：原始 ToolObservation（压缩前）+ 压缩后的安全 Observation。
+
         tool_observation: ToolObservation | None = None
         compressed_observation: "Observation | None" = None
 
-        # L12/L13 旧判断（注释保留，不删）：只看有没有可靠依据，寒暄排在后面。
-        # if reliable_hits:                       # ← L11 这里是 if hits:
-        # L14 改动：寒暄要排除在外。原因：低置信线是按分数口径校出来的，
+        # / 旧判断（注释保留，不删）：只看有没有可靠依据，寒暄排在后面。
+
+        # if reliable_hits:                       # ←  这里是 if hits:
+
+        #  改动：寒暄要排除在外。原因：低置信线是按分数口径校出来的，
+
         # 重排（尤其商业 reranker）的分和向量分不是同一量纲——实测纯寒暄「你好」也会被重排抬到 0.49 以上，
         # 于是被错判成「有依据可引用」，既白调一次模型，又会给寒暄硬挂上不相干的 citation。
         # 寒暄本来就不该依赖检索依据，所以这里显式排掉 general_chat。
-        # L16 回答分支注释：实时/寒暄/兜底三条岔路。
-        # L17 新增司机域实时业务事实双轨——先看有没有工具可用，再看有没有依据。
+        #  回答分支注释：实时/寒暄/兜底三条岔路。
+
+        #  新增司机域实时业务事实双轨——先看有没有工具可用，再看有没有依据。
+
         # 优先级：driver_domain_realtime（有工具链）> 正常 RAG > 寒暄 > 兜底。
         if driver_domain_realtime:
-            # L19：先让 LLM 产出 ClarificationPlan 草案，后端校验后再决定
+            # ：先让 LLM 产出 ClarificationPlan 草案，后端校验后再决定
+
             # 「先反问补参」还是「生成 ToolAction 调工具」。
-            # L18 的 LangChain 工具循环（_run_langchain_tool_calling）保留在本文件留档，
-            # 不接入主链路——课程 L20/L21 会把澄清和工具循环重新合回去。
+            #  的 LangChain 工具循环（_run_langchain_tool_calling）保留在本文件留档，
+
+            # 不接入主链路——未来版本会把澄清和工具循环重新合回去。
+
             planner_failed = False
 
             try:
@@ -983,7 +1085,8 @@ class CustomerServiceAgent:
                     self._clarification_planner.plan_clarification(request, TOOL_SPECS),
                 )
             except Exception as exc:
-                # 规划器不可用（无 Key / 超时 / JSON 解析失败）→ 降级 L17 直查。
+                # 规划器不可用（无 Key / 超时 / JSON 解析失败）→ 降级  直查。
+
                 planner_failed = True
                 langchain_state = {
                     "create_agent": False,
@@ -1005,35 +1108,42 @@ class CustomerServiceAgent:
                 # 工具调用前澄清：后端按 ToolSpec 重算缺失字段，缺参就止步。
                 clarification = pre_tool_clarification(request, clarification_plan)
                 planned_action = None if clarification else plan_tool_action(clarification_plan)
-                # L23: pre_tool_call 卡口——校验参数、脱敏摘要
+                # : pre_tool_call 卡口——校验参数、脱敏摘要
+
                 if planned_action:
-                    # L24：从 DriverToolCatalog 读工具，而不是直接读 TOOL_SPECS
+                    # ：从 DriverToolCatalog 读工具，而不是直接读 TOOL_SPECS
+
                     spec = DRIVER_TOOL_CATALOG.get_tool(planned_action.tool_name)
                     if spec:
                         hooks.pre_tool_call(planned_action, request, spec)
-                    # L41 对齐：工具调用生命周期开始 Trace。
+                    #  对齐：工具调用生命周期开始 Trace。
+
                     trace_store.add(request.session_id, "tool_started", {
                         "session_id": request.session_id,
                         "tool_name": planned_action.tool_name,
                     })
                 
                 tool_observation = execute_tool_action(planned_action, request) if planned_action else None
-                # L37: 记录工具调用 Trace
+                # : 记录工具调用 Trace
+
                 if planned_action:
                     trace_store.add(request.session_id, "tool_call", {
                         "tool_name": planned_action.tool_name,
                         "status": tool_observation.status if tool_observation else "none",
                     })
-                    # L41 对齐：工具调用生命周期结束 Trace。
+                    #  对齐：工具调用生命周期结束 Trace。
+
                     trace_store.add(request.session_id, "tool_finished", {
                         "session_id": request.session_id,
                         "tool_name": planned_action.tool_name,
                         "status": tool_observation.status if tool_observation else "none",
                     })
-                # L36: 工具结果安全检查——防止 Prompt Injection 通过工具结果注入模型上下文
+                # : 工具结果安全检查——防止 Prompt Injection 通过工具结果注入模型上下文
+
                 if tool_observation and tool_observation.status == "success":
                     is_safe, _reason = inspect_tool_result(tool_observation.data)
-                    # L41 对齐：只收集报告，本轮结束统一写一条 context_source_safety_checked
+                    #  对齐：只收集报告，本轮结束统一写一条 context_source_safety_checked
+
                     safety_reports.append({
                         "source": "tool_result",
                         "tainted": not is_safe,
@@ -1041,15 +1151,19 @@ class CustomerServiceAgent:
                     })
                     if not is_safe:
                         tool_observation = None  # 不安全的结果直接丢弃
-                # L20：把原始 ToolObservation（含完整业务数据）压缩成安全 Observation，
+                # ：把原始 ToolObservation（含完整业务数据）压缩成安全 Observation，
+
                 # 只有压缩后的 summary/facts 才能进模型上下文。
                 raw_observation = build_observation(tool_observation) if tool_observation else None
-                # L23: post_tool_call 卡口——脱敏 + 提示注入检测
+                # : post_tool_call 卡口——脱敏 + 提示注入检测
+
                 observation = hooks.post_tool_call(raw_observation) if raw_observation else None
-                # L21：给 Observation 标记错误分类，供降级层判断
+                # ：给 Observation 标记错误分类，供降级层判断
+
                 if observation and observation.status == "error":
                     observation.error_category = tool_observation.data.get("source", "unknown") if tool_observation else "unknown"
-                    # L23: on_error 卡口——工具异常归一成降级事件
+                    # : on_error 卡口——工具异常归一成降级事件
+
                     hooks.on_error(
                         tool_name=observation.tool_name,
                         error_category=observation.error_category,
@@ -1071,17 +1185,19 @@ class CustomerServiceAgent:
                         found=observation.status == "success",
                         user_matched=tool_observation.data.get("user_matched", True),
                         summary=observation.summary,
-                        facts=observation.facts,  # L20：压缩后的关键 facts，不含敏感字段
+                        facts=observation.facts,  # ：压缩后的关键 facts，不含敏感字段
                     )
                 elif business_fact_result is None:
-                    # 模型没识别出可执行工具（tool_name=null）→ 与 L17 found=False 同口径处理。
+                    # 模型没识别出可执行工具（tool_name=null）→ 与  found=False 同口径处理。
+
                     business_fact_result = BusinessFactResult(
                         source="planner",
                         found=False,
                         summary="本轮没有匹配到可执行的司机域实时工具。",
                     )
 
-            # L41 对齐：LangChain 工具执行路径摘要（主链路未启用 create_agent，executed=False）。
+            #  对齐：LangChain 工具执行路径摘要（主链路未启用 create_agent，executed=False）。
+
             trace_store.add(request.session_id, "langchain_tool_agent_completed", {
                 "session_id": request.session_id,
                 "executed": bool(langchain_state.get("create_agent")),
@@ -1089,9 +1205,11 @@ class CustomerServiceAgent:
             })
 
             if clarification:
-                # L32：写入 Session Memory，下一轮用户补参数后 consume_pending_clarification 会恢复原意图
+                # ：写入 Session Memory，下一轮用户补参数后 consume_pending_clarification 会恢复原意图
+
                 _required_field = clarification.clarification_field or "coupon_id"
-                # L41 对齐：即将返回追问前的澄清 Trace。
+                #  对齐：即将返回追问前的澄清 Trace。
+
                 trace_store.add(request.session_id, "tool_clarification_required", {
                     "session_id": request.session_id,
                     "intent": intent_result.intent,
@@ -1116,14 +1234,17 @@ class CustomerServiceAgent:
                     {"role": "system", "content": "clarification_required"},
                     {"role": "user", "content": request.user_message},
                 ]
-                # L41 对齐：澄清分支不调模型。
+                #  对齐：澄清分支不调模型。
+
                 trace_store.add(request.session_id, "model_answer_skipped", {
                     "session_id": request.session_id,
                     "reason": "clarification_required",
                 })
             elif business_fact_result.found:
-                # 事实拿到了：实时事实 + RAG 规则片段融合回答（L17 起保留的设计）。
-                # L41 对齐：工具摘要属于外部数据，进 Prompt 前按来源检查并脱敏，不直接拼。
+                # 事实拿到了：实时事实 + RAG 规则片段融合回答（ 起保留的设计）。
+
+                #  对齐：工具摘要属于外部数据，进 Prompt 前按来源检查并脱敏，不直接拼。
+
                 _fact_safe, _fact_reason = inspect_source(business_fact_result.summary)
                 safety_reports.append({
                     "source": "tool_result",
@@ -1137,7 +1258,8 @@ class CustomerServiceAgent:
                 rag_context = "\n\n".join(
                     f"[{hit.chunk.chunk_id} | score={hit.score}]\n{hit.chunk.text}" for hit in reliable_hits
                 ) if reliable_hits else "当前问题没有匹配到卡券规则片段。"
-                # L41 对齐：RAG 片段同样按 rag_document 来源检查
+                #  对齐：RAG 片段同样按 rag_document 来源检查
+
                 _rag_safe, _rag_reason = inspect_source(rag_context)
                 safety_reports.append({
                     "source": "rag_document",
@@ -1169,7 +1291,8 @@ class CustomerServiceAgent:
                 model_usage = model_result.usage
                 answer_path = "answer_with_tool_fact"
                 citations = []
-                # L41 对齐：本分支调用了模型生成答案。
+                #  对齐：本分支调用了模型生成答案。
+
                 trace_store.add(request.session_id, "model_answer_generated", {
                     "session_id": request.session_id,
                     "answer_path": answer_path,
@@ -1181,7 +1304,8 @@ class CustomerServiceAgent:
                     rag_context = "\n\n".join(
                         f"[{hit.chunk.chunk_id} | score={hit.score}]\n{hit.chunk.text}" for hit in reliable_hits
                     )
-                    # L41 对齐：RAG 片段进 Prompt 前按来源检查（结构化输出到 Trace）
+                    #  对齐：RAG 片段进 Prompt 前按来源检查（结构化输出到 Trace）
+
                     _rag_safe, _rag_reason = inspect_source(rag_context)
                     safety_reports.append({
                         "source": "rag_document",
@@ -1209,7 +1333,8 @@ class CustomerServiceAgent:
                     answer_path = "answer_with_citations"
                     citations = citations_from_hits(reliable_hits)
                     model_usage = model_result.usage
-                    # L41 对齐：本分支调用了模型生成答案。
+                    #  对齐：本分支调用了模型生成答案。
+
                     trace_store.add(request.session_id, "model_answer_generated", {
                         "session_id": request.session_id,
                         "answer_path": answer_path,
@@ -1223,7 +1348,8 @@ class CustomerServiceAgent:
                     messages, _prompt_fragments = build_answer_messages(
                         request.user_message, needs_business_tools=True
                     )
-                    # L41 对齐：工具事实兜底分支不调模型。
+                    #  对齐：工具事实兜底分支不调模型。
+
                     trace_store.add(request.session_id, "model_answer_skipped", {
                         "session_id": request.session_id,
                         "reason": "tool_fact_fallback",
@@ -1246,30 +1372,35 @@ class CustomerServiceAgent:
             answer = model_result.answer
             answer_path = "answer_with_citations"
             model_usage = model_result.usage
-            # L41 对齐：本分支调用了模型生成答案。
+            #  对齐：本分支调用了模型生成答案。
+
             trace_store.add(request.session_id, "model_answer_generated", {
                 "session_id": request.session_id,
                 "answer_path": answer_path,
                 "answer_length": len(answer),
             })
         elif intent_result.intent == "general_chat":
-            # L41 对齐：寒暄话术固定在 rag/knowledge.py，不硬编码在 Agent 里。
+            #  对齐：寒暄话术固定在 rag/knowledge.py，不硬编码在 Agent 里。
+
             knowledge_result = general_chat_result()
             messages, _prompt_fragments = build_answer_messages(
                 f"用户原话：{request.user_message}\n粗意图：{intent_result.intent}"
             )
             answer = knowledge_result.answer
             answer_path = knowledge_result.answer_path
-            # L14：寒暄分支清空引用，和 answer_path 保持一致（否则会出现「无引用回答」却挂着 citations）。
+            # ：寒暄分支清空引用，和 answer_path 保持一致（否则会出现「无引用回答」却挂着 citations）。
+
             citations = knowledge_result.citations
             model_usage = None
-            # L41 对齐：寒暄分支用确定性话术，不调模型。
+            #  对齐：寒暄分支用确定性话术，不调模型。
+
             trace_store.add(request.session_id, "model_answer_skipped", {
                 "session_id": request.session_id,
                 "reason": "general_chat_deterministic_answer",
             })
         else:
-            # L41 对齐：无可靠依据的兜底话术固定在 rag/knowledge.py。
+            #  对齐：无可靠依据的兜底话术固定在 rag/knowledge.py。
+
             knowledge_result = low_confidence_result()
             messages, _prompt_fragments = build_answer_messages(
                 f"用户原话：{request.user_message}\n粗意图：{intent_result.intent}"
@@ -1278,7 +1409,8 @@ class CustomerServiceAgent:
             answer_path = knowledge_result.answer_path
             citations = knowledge_result.citations
             model_usage = None
-            # L41 对齐：低置信分支不调模型。
+            #  对齐：低置信分支不调模型。
+
             trace_store.add(request.session_id, "model_answer_skipped", {
                 "session_id": request.session_id,
                 "reason": "low_confidence_fallback",
@@ -1291,7 +1423,8 @@ class CustomerServiceAgent:
                     "status": "low_confidence",
                 })
 
-        # L41 对齐：回答 prompt 组装完成后记录上下文规模（不暴露 prompt 正文）。
+        #  对齐：回答 prompt 组装完成后记录上下文规模（不暴露 prompt 正文）。
+
         trace_store.add(request.session_id, "prompt_context_built", {
             "session_id": request.session_id,
             "needs_business_tools": driver_domain_realtime,
@@ -1311,15 +1444,18 @@ class CustomerServiceAgent:
         #     model=self._chat_model_name,
         # )
 
-        # L13：top_score 口径是改写后检索的最高分；raw_top_* 只留作改写前后对比。
-        # L14：top_score 口径改成「重排后的最终分」——低置信判断和回答依据都看重排结果，
+        # ：top_score 口径是改写后检索的最高分；raw_top_* 只留作改写前后对比。
+
+        # ：top_score 口径改成「重排后的最终分」——低置信判断和回答依据都看重排结果，
+
         #      改写后、重排前的分数单独留一个 rewritten_top_score 做链路对照。
         # top_score = rewritten_hits[0].score if rewritten_hits else 0.0
         rewritten_top_score = rewritten_hits[0].score if rewritten_hits else 0.0
         top_score = reranked_hits[0].score if reranked_hits else 0.0
         raw_top_score = raw_hits[0].score if raw_hits else 0.0
         # quality_summary = run_rag_quality_check(embedding_client=self._embedding_client) 
-        # L12 修正：质量摘要在后台线程预热，这里只做非阻塞读取，绝不触发重算。
+        #  修正：质量摘要在后台线程预热，这里只做非阻塞读取，绝不触发重算。
+
         quality_summary = peek_quality_summary()
         confidence_level = (
             "not_applicable"
@@ -1327,16 +1463,23 @@ class CustomerServiceAgent:
             else ("low" 
                   if low_confidence 
                   else "high")
-        ) # ← L12 加这行
+        ) # ←  加这行
 
-        # 6. 记录 token 成本（保留 L07 的 usage 传递）
+        # 6. 记录 token 成本（保留  的 usage 传递）
+
         cost_summary = build_cost_summary(messages, answer, model_usage)
-        # L41 对齐：成本记录 Trace（字段取 CostSummary 真实属性 + 本轮模型调用次数）。
+        #  对齐：成本记录 Trace（字段取 CostSummary 真实属性 + 本轮模型调用次数）。
+
         trace_store.add(request.session_id, "cost_recorded", {
             "session_id": request.session_id,
             "token_estimate": cost_summary.total_tokens,
             "token_source": cost_summary.token_source,
             "model_call_count": 1 if model_usage else 0,
+            "prompt_tokens": cost_summary.prompt_tokens,
+            "answer_tokens": cost_summary.answer_tokens,
+            "estimated_input_cost_cny": cost_summary.estimated_input_cost_cny,
+            "estimated_output_cost_cny": cost_summary.estimated_output_cost_cny,
+            "estimated_total_cost_cny": cost_summary.estimated_total_cost_cny,
         })
         # 预算告警：超阈值只记日志，不改回答——成本是观测问题，不是正确性问题。
         warning_text = budget_warning(cost_summary)
@@ -1355,7 +1498,8 @@ class CustomerServiceAgent:
         #     f"向量检索召回 {len(hits)} 条卡券规则，token来源为{cost_summary.token_source}",
         #     "向量检索已上线，下一步可优化切片大小或调整相似度阈值",
         # ]
-        # —— L13 旧 reasoning_summary（注释保留，不删）——
+        # ——  旧 reasoning_summary（注释保留，不删）——
+
         # reasoning_summary = [ 
         #     f"识别为 {intent_result.intent} 意图，命中关键词：{intent_result.matched_keywords}",
         #     (
@@ -1365,10 +1509,13 @@ class CustomerServiceAgent:
         #     ),
         #     f"检索改写：{rewrite.rewritten_query}" if rewrite.applied else "本轮未触发查询改写，原问题直接检索。",
         #     f"判定 confidence_level={confidence_level}，走 {answer_path} 分支。",
-        # ] # ← L13 更新：展示改写前后 top 命中对比
-        # ↓ L14：在改写对比之外，补一条「候选池 → 重排后 top」的说明。
+        # ] # ←  更新：展示改写前后 top 命中对比
+
+        # ↓ ：在改写对比之外，补一条「候选池 → 重排后 top」的说明。
+
         #   原因：重排会把顺序换掉，只说改写前后 top 无法判断 reranker 到底起没起作用。
-        # ↓ L15：再补一条检索前计划说明（场景路由 + 关键词通道），并展示三路召回各自命中数。
+        # ↓ ：再补一条检索前计划说明（场景路由 + 关键词通道），并展示三路召回各自命中数。
+
         reasoning_summary = [
             f"识别为 {intent_result.intent} 意图，命中关键词：{intent_result.matched_keywords}",
             f"检索前计划：{plan.reason}",
@@ -1391,11 +1538,12 @@ class CustomerServiceAgent:
             ),
             f"检索改写：{rewrite.rewritten_query}" if rewrite.applied else "本轮未触发查询改写，原问题直接检索。",
             f"判定 confidence_level={confidence_level}，走 {answer_path} 分支。",
-        ] # ← L15 更新：展示「计划 + 三路召回 + 重排」全链路
+        ] # ←  更新：展示「计划 + 三路召回 + 重排」全链路
         session_state = {
             "agent_version": "driver-coupon-L16-index-cache",
             "message_count": message_count,
-            # L34/L35 对齐 L41：上下文构建报告 + 历史压缩报告（脱敏后公开）。
+            # / 对齐 ：上下文构建报告 + 历史压缩报告（脱敏后公开）。
+
             "context": context_report,
             "compression": compression_report,
             "runtime_context": {
@@ -1415,7 +1563,8 @@ class CustomerServiceAgent:
             #     "scores": [hit.score for hit in hits],
             # },
                 "rag": {
-                    # L16：链路名补上 index_cache，调试台一眼能看出本课加了索引版本和检索缓存。
+                    # ：链路名补上 index_cache，调试台一眼能看出本课加了索引版本和检索缓存。
+
                     # "mode": "query_rewrite_vector_retrieval",
                     # "mode": "query_rewrite_vector_retrieval_rerank",
                     # "mode": "hybrid_rag_rerank",
@@ -1423,14 +1572,16 @@ class CustomerServiceAgent:
                     "score_threshold": RETRIEVAL_SCORE_THRESHOLD,
                     "low_confidence_threshold": LOW_CONFIDENCE_THRESHOLD,
                     # "top_k": TOP_K,
-                    "top_k": FINAL_TOP_K,          # L14：回答只吃重排后的 top 2
-                    "candidate_k": CANDIDATE_K,     # L14：候选池宽召回条数
-                    "final_top_k": FINAL_TOP_K,     # L14：重排后真正喂给 Prompt 的条数
-                    # L14：reranker 运行模式，前端和审计都要看得见（lightweight / commercial / commercial_fallback）
+                    "top_k": FINAL_TOP_K,          # ：回答只吃重排后的 top 2
+                    "candidate_k": CANDIDATE_K,     # ：候选池宽召回条数
+                    "final_top_k": FINAL_TOP_K,     # ：重排后真正喂给 Prompt 的条数
+                    # ：reranker 运行模式，前端和审计都要看得见（lightweight / commercial / commercial_fallback）
+
                     "rerank_mode": rerank_outcome.mode,
                     "rerank_model": rerank_outcome.model,
                     "rerank_error": rerank_outcome.error,
-                    # L16：索引版本 + 检索缓存状态（前端/审计要能看见缓存命中与不可缓存原因）
+                    # ：索引版本 + 检索缓存状态（前端/审计要能看见缓存命中与不可缓存原因）
+
                     "index": {
                         "version": index.version,
                         "fingerprint": index.fingerprint,
@@ -1443,22 +1594,26 @@ class CustomerServiceAgent:
                             if c.effective_status == "historical"
                         ),
                         # Task 9：release 路由信息（灰度司机看 candidate，其余看 stable）。
-                        # 开关关闭时为 None（走 L16 全局单索引）。
+                        # 开关关闭时为 None（走  全局单索引）。
+
                         "release": (
                             release_route.model_dump() if release_route is not None else None
                         ),
                     },
                     "cache": {**cache_policy, "cache_hit": cache_hit, "cache_key": cache_key},
-                    # L15：检索前计划（场景/主题范围/关键词通道用词/可读原因）
+                    # ：检索前计划（场景/主题范围/关键词通道用词/可读原因）
+
                     "plan": plan.model_dump(),
-                    # L13：改写明细 + 改写前后基线对比
+                    # ：改写明细 + 改写前后基线对比
+
                     "rewrite": rewrite.model_dump(),
                     "raw_top_chunk_id": raw_hits[0].chunk.chunk_id if raw_hits else None,
                     "raw_top_score": raw_top_score,
                     "raw_retrieved_count": len(raw_hits),
                     "rewritten_retrieved_count": len(rewritten_hits),
                     "rewritten_top_score": rewritten_top_score,
-                    # L15：三路召回各自的命中清单（向量原话+向量改写合并 / 关键词通道）
+                    # ：三路召回各自的命中清单（向量原话+向量改写合并 / 关键词通道）
+
                     "keyword_chunk_ids": [hit.chunk.chunk_id for hit in keyword_hits],
                     "keyword_retrieved_count": len(keyword_hits),
                     # Task 13：BM25 专路命中清单。
@@ -1471,13 +1626,15 @@ class CustomerServiceAgent:
                     "rbac": {
                         "runtime_role": request.runtime_role,
                         "rbac_enabled": settings.RBAC_ENABLED,
-                        # None 表示开关关闭未过滤（L16 旧行为），空集表示授权后无库可查。
+                        # None 表示开关关闭未过滤（ 旧行为），空集表示授权后无库可查。
+
                         "allowed_kb_ids": sorted(allowed_kb_ids) if allowed_kb_ids is not None else None,
                         "allowed_audiences": sorted(allowed_audiences) if allowed_audiences is not None else None,
                         # 最终断言拦截的越权片段（空=本轮无拦截）。
                         "denied_chunk_ids": rbac_denied_chunk_ids,
                     },
-                    # L17：司机域实时业务事实（TracePanel 展示本轮工具调用链路）。
+                    # ：司机域实时业务事实（TracePanel 展示本轮工具调用链路）。
+
                     # 不在 driver_domain_realtime 分支下时 business_fact_result 为 None，整块省略。
                     "business_fact": {
                         "need": business_fact_need.model_dump(),
@@ -1487,19 +1644,22 @@ class CustomerServiceAgent:
                         "user_matched": business_fact_result.user_matched if business_fact_result else None,
                         "summary": business_fact_result.summary if business_fact_result else None,
                     } if driver_domain_realtime else None,
-                    # L18/L19：Tool Calling 调试区块（候选工具 / 澄清计划 / 实际动作 / Observation）。
+                    # /：Tool Calling 调试区块（候选工具 / 澄清计划 / 实际动作 / Observation）。
+
                     "tool_calling": {
                         "available_tools": [spec.model_dump() for spec in DRIVER_TOOL_CATALOG.list_tools()],
                         "clarification_plan": clarification_plan.model_dump() if clarification_plan else None,
                         "clarification": clarification.model_dump() if clarification else None,
                         "planned_action": planned_action.model_dump() if planned_action else None,
                         "observation": observation.model_dump() if observation else None,
-                        # L20：Observation 压缩治理可观测性——
+                        # ：Observation 压缩治理可观测性——
+
                         # raw_payload_keys 是工具原始返回的所有字段名，
                         # omitted_fields 是被压缩层丢弃、不进模型的字段。
                         "raw_payload_keys": list(tool_observation.data.keys()) if tool_observation else [],
                         "omitted_fields": observation.omitted_fields if observation else [],
-                        # L19 课程形态：工具后澄清单独标记（仅列候选型工具触发）。
+                        # 工具后澄清单独标记（仅列候选型工具触发）。
+
                         "post_tool_clarification": (
                             clarification.model_dump()
                             if planned_action and planned_action.tool_name == "get_coupon_status" and clarification
@@ -1508,24 +1668,28 @@ class CustomerServiceAgent:
                         "tool_call_count": len(tool_calls),
                         "langchain": langchain_state,
                     },
-                    # L24：MCP-style 目录绑定关系——调试台看"这个工具挂了哪些边界文档"。
+                    # ：MCP-style 目录绑定关系——调试台看"这个工具挂了哪些边界文档"。
+
                     "mcp_binding": DRIVER_TOOL_CATALOG.binding_summary(
                         planned_action, risk_level
                     ).model_dump(),
-                    # L24：MCP 客户端视图——连了哪些 Server、工具池路由表、连接错误。
+                    # ：MCP 客户端视图——连了哪些 Server、工具池路由表、连接错误。
+
                     "mcp_client": {
                         "ready": self._mcp_ready,
                         **self._mcp_client.summary(),
                     },
                     "vector_merged_chunk_ids": [hit.chunk.chunk_id for hit in vector_candidates],
-                    # L14：候选池 → 重排后 → 最终采用 的三段链路（L15 起候选池是 hybrid 融合结果）
+                    # ：候选池 → 重排后 → 最终采用 的三段链路（ 起候选池是 hybrid 融合结果）
+
                     "candidate_chunk_ids": [hit.chunk.chunk_id for hit in candidates],
                     "reranked_chunk_ids": [hit.chunk.chunk_id for hit in reranked_hits],
                     "rerank_reasons": {hit.chunk.chunk_id: hit.rerank_reasons for hit in reranked_hits},
                     "score_breakdown": {
                         hit.chunk.chunk_id: {
                             "vector": hit.vector_score,
-                            # L15：关键词通道分和召回来源也进 breakdown，双路贡献一眼可查
+                            # ：关键词通道分和召回来源也进 breakdown，双路贡献一眼可查
+
                             "keyword": hit.keyword_score,
                             # Task 13：BM25 专路分。
                             "bm25": hit.bm25_score,
@@ -1548,14 +1712,19 @@ class CustomerServiceAgent:
                 "event_count": len(self._cost_events_by_session[request.session_id]),
                 "latest": event,
             },
-            # L16 后检索链路有了版本化缓存；L15 的 gap（词表匹配漏同义词/标注依赖）依然成立。
+            #  后检索链路有了版本化缓存； 的 gap（词表匹配漏同义词/标注依赖）依然成立。
+
             # 旧 gap（备查）："关键词通道目前是词表匹配，同义词、错别字仍会漏召回；主题路由依赖 md 注释里的 topic 标注，新知识漏标会被场景过滤误伤（当前对空 topic 保守放行）。"
-            # L20：Observation 已经能压缩工具结果，控制哪些字段进模型上下文；
-            # L21：错误降级能兜住系统不稳，但商品咨询还需要把实时库存价格和稳定知识一起组织成答案。
+            # ：Observation 已经能压缩工具结果，控制哪些字段进模型上下文；
+
+            # ：错误降级能兜住系统不稳，但商品咨询还需要把实时库存价格和稳定知识一起组织成答案。
+
             "next_gap": "L21 已实现高风险拦截 + 超时/模型不可用降级，但多工具串行、跨会话状态管理和审批流还需要更复杂的编排。",
-            # L21 新增：降级状态（是否触发错误分类 + 兜底话术）
+            #  新增：降级状态（是否触发错误分类 + 兜底话术）
+
             "degradation": degradation.model_dump(),
-            # L23 新增：Hooks 治理状态（completion 在 return 前统一调用后再塞回来）
+            #  新增：Hooks 治理状态（completion 在 return 前统一调用后再塞回来）
+
             "hooks": {
                 "events": [e.model_dump() for e in hooks.events],
             },
@@ -1568,13 +1737,15 @@ class CustomerServiceAgent:
                 "average_recall_at_k": quality_summary.average_recall_at_k,
                 "average_precision_at_k": quality_summary.average_precision_at_k,
             }
-        # L41 对齐：MCP 工具/资源/Prompt 绑定关系 Trace（与 session_state.mcp_binding 同口径）。
+        #  对齐：MCP 工具/资源/Prompt 绑定关系 Trace（与 session_state.mcp_binding 同口径）。
+
         trace_store.add(request.session_id, "mcp_binding_resolved", {
             "session_id": request.session_id,
             **DRIVER_TOOL_CATALOG.binding_summary(planned_action, risk_level).model_dump(),
         })
 
-        # L34：把验证过的业务实体写回 Session Memory（下一轮 find_context_coupon 会优先用它）
+        # ：把验证过的业务实体写回 Session Memory（下一轮 find_context_coupon 会优先用它）
+
         update_memory(
             session_id=request.session_id,
             runtime_user_id=request.runtime_user_id,
@@ -1583,15 +1754,32 @@ class CustomerServiceAgent:
             user_message=request.user_message,
         )
 
-        # L23: hooks_on_completion 主链路统一赋值（高风险提前 return 分支已自己赋值）
+        # : hooks_on_completion 主链路统一赋值（高风险提前 return 分支已自己赋值）
+
+        if clarification:
+            final_next_action = "ask_clarification"
+        elif observation is not None:
+            final_next_action = observation.next_action
+        elif degradation.degraded:
+            final_next_action = "fallback_answer"
+        else:
+            final_next_action = "answer_user"
+        if final_next_action == "ask_clarification":
+            # 退款工作流的追问不经过 tool_clarification_*，单独记事件，
+            # 否则评测看板的 clarify 节点会一直显示“未触达”。
+            trace_store.add(request.session_id, "clarification_required", {
+                "session_id": request.session_id,
+                "field": getattr(clarification, "clarification_field", "") if clarification else "",
+                "message": getattr(clarification, "message", "") if clarification else "",
+            })
         if hooks_on_completion is None:
             hooks_on_completion = hooks.on_completion(
-                next_action=("ask_clarification" if clarification
-                             else (observation.next_action if observation else "fallback_answer")),
+                next_action=final_next_action,
                 risk_level=risk_level,
                 degradation=degradation,
             )
-        # L41 对齐：每个 Hook 卡口事件一条 Trace。
+        #  对齐：每个 Hook 卡口事件一条 Trace。
+
         for _hook_event in hooks.events:
             trace_store.add(request.session_id, "hook_executed", {
                 "session_id": request.session_id,
@@ -1600,7 +1788,8 @@ class CustomerServiceAgent:
                 "status": _hook_event.result,
             })
 
-        # L41 对齐：citations 也是外部数据，返回前统一按来源检查，污染片段替换成占位符
+        #  对齐：citations 也是外部数据，返回前统一按来源检查，污染片段替换成占位符
+
         for _citation in citations:
             _cit_safe, _cit_reason = inspect_source(_citation.snippet)
             safety_reports.append({
@@ -1611,7 +1800,8 @@ class CustomerServiceAgent:
             if not _cit_safe:
                 _citation.snippet = "***"
 
-        # L41 对齐：外部来源安全汇总——一次请求只写一条，含检查数量与被污染来源
+        #  对齐：外部来源安全汇总——一次请求只写一条，含检查数量与被污染来源
+
         if safety_reports:
             trace_store.add(request.session_id, "context_source_safety_checked", {
                 "tainted": any(report["tainted"] for report in safety_reports),
@@ -1622,15 +1812,18 @@ class CustomerServiceAgent:
             })
 
         # 7. 返回模型回复
-        # L41 对齐：最终回答 Trace（answer_path / 风险等级 / 降级状态）。
+        #  对齐：最终回答 Trace（answer_path / 风险等级 / 降级状态）。
+
         trace_store.add(request.session_id, "final_answer_generated", {
             "session_id": request.session_id,
             "answer_path": answer_path,
             "risk_level": risk_level,
             "degradation": degradation.degraded,
         })
-        # L21：risk_level / degraded / needs_human_approval 是 ChatResponse 新增字段
-        # L23：hook_events / hook_completion 是 Hooks 治理卡口记录
+        # ：risk_level / degraded / needs_human_approval 是 ChatResponse 新增字段
+
+        # ：hook_events / hook_completion 是 Hooks 治理卡口记录
+
         return ChatResponse(
             session_id=request.session_id,
             answer=answer,
@@ -1640,17 +1833,21 @@ class CustomerServiceAgent:
             cost_summary=cost_summary,
             reasoning_summary=reasoning_summary,
             session_state=session_state,
-            tool_calls=tool_calls,  # L18：工具调用记录（调试台观察 Action / Observation）
-            clarification=clarification,  # L19：需要补参数时的结构化澄清请求
+            tool_calls=tool_calls,  # ：工具调用记录（调试台观察 Action / Observation）
+            clarification=clarification,  # ：需要补参数时的结构化澄清请求
             risk_level=risk_level,
             needs_human_approval=risk_level == "high",
             degraded=degradation.degraded,
-            # L23 新增：Hooks 治理事件和摘要
+            #  新增：Hooks 治理事件和摘要
+
             hook_events=hooks.events,
             hook_completion=hooks_on_completion,
-            # L25 新增：TaskPlanner 路由决策 + 公开轨迹
+            #  新增：TaskPlanner 路由决策 + 公开轨迹
+
             route_plan=route_plan,
             planner_trace=planner_trace,
-            # L26 新增：高风险资格评估（非高风险请求为 None）
+            #  新增：高风险资格评估（非高风险请求为 None）
+
             risk_assessment=risk_assessment,
+            next_action=final_next_action,
         )

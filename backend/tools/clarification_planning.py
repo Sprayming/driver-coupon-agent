@@ -1,4 +1,4 @@
-"""L19 司机域：工具澄清与规划层。
+"""司机域：工具澄清与规划层。
 
 本层全部是确定性代码，不调模型：
   - 校验 LLM 产出的 ClarificationPlan 草案（工具名白名单、参数正则）
@@ -305,7 +305,7 @@ def plan_tool_action(plan: ClarificationPlan) -> ToolAction | None:
     return ToolAction(tool_name=plan.tool_name, arguments=plan.known_arguments, reason=plan.reason)
 
 
-# 工具后澄清白名单（照搬课程 search_current_user_orders 的设计）：
+# 工具后澄清白名单（照搬 search_current_user_orders 的设计）：
 # 只有「列候选」型工具查完才允许让用户再确认目标，其他工具查完直接出答案。
 _POST_TOOL_CLARIFICATION_TOOLS: set[str] = {"get_coupon_status"}
 

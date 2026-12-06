@@ -1,8 +1,8 @@
-﻿"""L16 知识索引和 RAG 检索缓存。
+"""知识索引和 RAG 检索缓存。
 
 索引缓存的是知识结构（版本指纹 + 倒排表），检索缓存只缓存稳定知识的检索结果；
 最终回答和实时业务问题（订单/物流/退款进度/库存）不能缓存。
-用户拍板（L16）：检索缓存放 rerank 之后，命中时连商业 rerank API 一起省。
+用户拍板：检索缓存放 rerank 之后，命中时连商业 rerank API 一起省。
 """
 
 from __future__ import annotations
@@ -20,7 +20,7 @@ from rag.planning import is_realtime_business_query, normalize_query
 
 
 KNOWLEDGE_INDEX: KnowledgeIndex | None = None
-# OrderedDict 实现 LRU：命中 move_to_end，超上限淘汰最旧（课程版是无限 dict，用户拍板加上限）。
+# OrderedDict 实现 LRU：命中 move_to_end，超上限淘汰最旧（内部版是无限 dict，用户拍板加上限）。
 RAG_RETRIEVAL_CACHE: OrderedDict[str, RetrievalCacheEntry] = OrderedDict()
 
 # Task 9：按 release 隔离的索引缓存。key=release_id，value=该 release 快照的 KnowledgeIndex。
@@ -90,7 +90,7 @@ def get_release_index(
     """按 release_id 获取（懒构建并缓存）该 release 快照的知识索引。
 
     Task 9：聊天链路按 driver_id 解析到 release 后，用本函数取对应索引，
-    替代 L16 的全局单索引。索引 version 带 release_id 前缀，检索缓存自然隔离。
+    替代  的全局单索引。索引 version 带 release_id 前缀，检索缓存自然隔离。
     """
 
     if release_id not in RELEASE_INDEX_CACHE:
@@ -137,7 +137,7 @@ def cache_key_for(
 def cache_policy_for(plan: RetrievalPlan) -> dict[str, Any]:
     """判断本轮检索结果能否缓存。
 
-    两条红线（课程同款）：
+    两条红线（同款）：
     1. 实时业务问题（我的订单/退款进度/库存…）不能缓存——个人当前状态不是稳定知识；
     2. unknown 场景不缓存——场景识别失败的问题连检索范围都不稳定，缓存命中率没有意义。
     缓存范围永远只是检索命中（retrieval_hits_only），最终回答永不缓存。
@@ -216,9 +216,9 @@ def prewarm_active_release_indexes() -> None:
 
 
 def on_release_change(event: dict) -> None:
-    """release 变更监听器：发布新 stable 或回滚时清空 L16 全局索引与检索缓存。
+    """release 变更监听器：发布新 stable 或回滚时清空全局索引与检索缓存。
 
-    Task 8 阶段：先清空全局单索引（扩展 L16 clear 机制），保证回滚后首请求 cache_hit=False；
+    Task 8 阶段：先清空全局单索引（扩展  clear 机制），保证回滚后首请求 cache_hit=False；
     Task 9 会把这里升级为「按 release_id 隔离失效」，旧路径注释保留。
 
     发布后预热（2026-10-18 用户拍板，方案 A）：失效后同步为新活跃 stable/candidate

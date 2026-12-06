@@ -1,4 +1,4 @@
-﻿"""RAG 平台管理 API（Task 4 起）：/admin/* 需要管理员身份。
+"""RAG 平台管理 API（Task 4 起）：/admin/* 需要管理员身份。
 
 鉴权（方案 A）：
 - 人工操作：/auth/login 下发的 HttpOnly 会话 Cookie，按角色校验权限；

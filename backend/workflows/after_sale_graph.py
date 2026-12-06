@@ -1,6 +1,6 @@
-"""L27-L29：卡券退款审批 LangGraph Workflow。
+"""卡券退款审批 LangGraph Workflow。
 
-和小哲电商 workflows/after_sale_graph.py 对齐，但司机域是卡券退款（不是电商订单退款）：
+和 workflows/after_sale_graph.py 对齐，但司机域是卡券退款（不是电商订单退款）：
 
 退款 Workflow 有两种：
 1. REFUND_APPROVAL_GRAPH：未使用卡券退款 → 2 节点（资格判断 → pause_for_human_approval）
@@ -12,12 +12,12 @@
 - 已核销 → eligible=False → 阻断
 - 过期 → eligible=False → 阻断
 
-checkpoint 设计（L31 补齐）：
+checkpoint 设计：
 - 图编译时挂 SqliteSaver，interrupt 会把「挂在哪、state 是什么」持久化；
 - 进程重启后仍能按同一 thread_id 恢复，而不是只在内存里假装暂停；
 - checkpoint 与业务表共用同一个 SQLite 文件，部署只需要挂一个卷。
 
-被谁调用：agents/customer_service_agent.py chat() 高风险退款分支（L26 升级）
+被谁调用：agents/customer_service_agent.py chat() 高风险退款分支
 """
 
 from __future__ import annotations
@@ -85,6 +85,35 @@ class RefundApprovalState(TypedDict, total=False):
     approval_pending: bool
     thread_id: str
     approval_decision: dict[str, Any] | None
+    # 节点级 trace 回写到哪个会话；为空时只跑图、不记 trace。
+    trace_session_id: str | None
+
+
+def _record_node_span(state: RefundApprovalState, node: str, status: str, **extra: Any) -> None:
+    """把图节点执行结果写成节点级 Trace（评测中台按节点展示）。
+
+    观测层失败不能影响退款主流程，因此这里全部吞异常。
+    """
+
+    session_id = state.get("trace_session_id")
+    if not session_id:
+        return
+    try:
+        from observability.trace import get_trace_store
+
+        get_trace_store().add(
+            session_id,
+            "workflow_node_finished",
+            {
+                "session_id": session_id,
+                "node": node,
+                "status": status,
+                "thread_id": state.get("thread_id", ""),
+                **extra,
+            },
+        )
+    except Exception:  # noqa: BLE001
+        pass
 
 
 def _assess_refund_eligibility(state: RefundApprovalState) -> RefundApprovalState:
@@ -111,6 +140,14 @@ def _assess_refund_eligibility(state: RefundApprovalState) -> RefundApprovalStat
     # 都应该直接回复，挂起等审批没有意义，还会占住 checkpoint。
     approval_pending = eligibility.eligibility_status == "eligible_for_application"
 
+    _record_node_span(
+        state,
+        "assess_eligibility",
+        "completed",
+        eligibility_status=eligibility.eligibility_status,
+        needs_human_approval=eligibility.needs_human_approval,
+    )
+
     return {
         "coupon_id": coupon_id,
         "coupon_status": coupon_status,
@@ -120,6 +157,7 @@ def _assess_refund_eligibility(state: RefundApprovalState) -> RefundApprovalStat
         "eligibility": eligibility,
         "approval_pending": approval_pending,
         "thread_id": state.get("thread_id", ""),
+        "trace_session_id": state.get("trace_session_id"),
     }
 
 
@@ -133,6 +171,7 @@ def _pause_for_human_approval(state: RefundApprovalState) -> RefundApprovalState
 
     eligibility = state.get("eligibility")
     if state.get("approval_pending") and eligibility is not None:
+        _record_node_span(state, "pause_for_human_approval", "waiting")
         decision = interrupt({
             "type": "human_approval_required",
             "coupon_id": state.get("coupon_id"),
@@ -140,8 +179,12 @@ def _pause_for_human_approval(state: RefundApprovalState) -> RefundApprovalState
             "eligibility_status": eligibility.eligibility_status,
             "reasons": eligibility.reasons,
         })
-        return {"approval_decision": decision if isinstance(decision, dict) else {"raw": decision}}
-    return {}
+        _record_node_span(state, "pause_for_human_approval", "resumed")
+        return {
+            "approval_decision": decision if isinstance(decision, dict) else {"raw": decision},
+            "trace_session_id": state.get("trace_session_id"),
+        }
+    return {"trace_session_id": state.get("trace_session_id")}
 
 
 def _build_refund_graph(checkpointer: Any = None):
@@ -263,6 +306,7 @@ def run_refund_approval(
     verified_at: str | None = None,
     order_id: str | None = None,
     runtime_user_id: str = "",
+    trace_session_id: str | None = None,
 ) -> HighRiskAssessment:
     """执行退款审批图。
 
@@ -286,6 +330,7 @@ def run_refund_approval(
         "eligibility": None,
         "approval_pending": False,
         "thread_id": thread_id,
+        "trace_session_id": trace_session_id,
     }
 
     graph = get_refund_graph()

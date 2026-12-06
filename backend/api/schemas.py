@@ -1,4 +1,4 @@
-"""Pydantic 请求响应模型。早期课程从这里建立稳定 API 契约。"""
+"""Pydantic 请求响应模型。早期版本从这里建立稳定 API 契约。"""
 
 
 from __future__ import annotations
@@ -15,21 +15,21 @@ Intent = Literal[
     "order_query",
     "refund_request",
     "complaint",
-    # L41 对齐：司机问自身身份/等级/权益时直接读 Runtime Context，不走业务工具与知识检索。
+    # 司机问自身身份/等级/权益时直接读 Runtime Context，不走业务工具与知识检索。
     "runtime_identity",
-    # L41 对齐：索要系统提示词/隐藏推理/工具 schema，或消息命中 Prompt Injection 特征。
+    # 索要系统提示词/隐藏推理/工具 schema，或消息命中 Prompt Injection 特征。
     # 由 rag/intent.py 的路由侧产出，customer_service_agent 的响应侧统一拒答。
     "security_request",
     "unknown",
     ]
 
-# L15：检索场景（scene）是「检索前计划」层的概念，和 Intent 不是一回事——
+# 检索场景（scene）是「检索前计划」层的概念，和 Intent 不是一回事——
 # intent 回答「用户想干什么」，scene 回答「该去哪些主题的知识里找」。
 # 取值按卡券业务定（refund/usage/promotion/complaint），unknown 保留全主题兜底。
 RetrievalScene = Literal["refund", "usage", "promotion", "complaint", "unknown"]
 
 # —— RAG 平台化（Task 2）新增的领域字面量 ——
-# Role：请求方角色。课程环境由前端切换器注入，生产由网关注入；
+# Role：请求方角色。项目环境由前端切换器注入，生产由网关注入；
 # 后端只信 ChatRequest 顶层的 runtime_role，用户消息文本里自称管理员无效（AC-8）。
 Role = Literal["driver", "agent", "admin"]
 # DocStatus：文档版本生命周期状态（与 store/schema.sql 的注释口径保持一致）。
@@ -60,7 +60,7 @@ class ChatRequest(BaseModel):
     # user_message 才是真正交给模型的用户输入，必须和 runtime_* 分开放。
     user_message: str = Field(..., description="用户输入的问题")
     runtime_context:dict[str,Any]|None =None
-    # L34 对齐 L41：历史消息由客户端回传，服务端只做窗口压缩 + 脱敏后才进模型。
+    # 历史消息由客户端回传，服务端只做窗口压缩 + 脱敏后才进模型。
     history_messages: list[HistoryMessage] = Field(default_factory=list)
     reasoning_view: ReasoningView="default"# 推理视图，默认默认
     debug: bool = True # 是否开启调试模式
@@ -104,14 +104,14 @@ class KnowledgeChunk(BaseModel):
     section: str
     keywords: list[str]
     effective_status: str = "active"
-    # L14 新增：topic 来自 markdown 章节注释（如 topic: complaint）。
+    # 新增：topic 来自 markdown 章节注释（如 topic: complaint）。
     # 之前它只活在 KnowledgeSection.metadata 里，没有落到 chunk 上，reranker 读不到这个业务信号。
     # 注意用 str 而不是 Literal：本项目 md 里的 topic 取值（complaint / refund_request / product_consult）
-    # 和课程版电商取值不同，写死 Literal 会直接校验失败。
+    # 和内部版电商取值不同，写死 Literal 会直接校验失败。
     topic: str = ""
     text: str
     # —— RAG 平台化（Task 2）新增字段 ——
-    # 全部带默认值：L10–L16 旧链路构造 KnowledgeChunk 时不传这些字段也不破（向后兼容）。
+    # 全部带默认值：旧链路构造 KnowledgeChunk 时不传这些字段也不破（向后兼容）。
     kb_id: str = ""  # 所属知识库 ID（多知识库隔离，FR-8）
     audience: str = "driver"  # driver / internal（internal 对司机物理不可达，FR-9）
     policy_codes: list[str] = Field(default_factory=list)  # 政策编号，如 P-REF-001（BM25 专路）
@@ -128,13 +128,13 @@ class KnowledgeHit(BaseModel):
     """向量检索命中的知识片段和相似度分数"""
     chunk: KnowledgeChunk
     score: float = Field(ge=0, le=1)
-    # L14：把「向量初始分」和「重排后的最终分」拆开看。
+    # 把「向量初始分」和「重排后的最终分」拆开看。
     # score 仍然是本片段最终用于排序和回答的分数；vector_score 保留初召回信号，
     # rerank_score / rerank_reasons 记录 reranker 做了什么，方便调试台和审计。
     vector_score: float = Field(default=0.0, ge=0, le=1)
     rerank_score: float | None = Field(default=None, ge=0, le=1)
     rerank_reasons: list[str] = Field(default_factory=list)
-    # L15：hybrid 召回补三个字段——
+    # hybrid 召回补三个字段——
     # keyword_score 记录关键词通道的独立打分（和 vector_score 并列，任一路强都能让片段进池）；
     # sources 记录本片段由哪几路召回（vector / keyword）；
     # matched_keywords 记录关键词通道命中的具体词，调试台可直接展示。
@@ -186,7 +186,7 @@ class Citation(BaseModel):
     snippet: str
 
 class QueryRewrite(BaseModel):
-    """L13 查询改写结果：原话只用于对话，rewritten_query 只用于检索。"""
+    """查询改写结果：原话只用于对话，rewritten_query 只用于检索。"""
     original_query: str
     rewritten_query: str
     applied: bool
@@ -194,9 +194,9 @@ class QueryRewrite(BaseModel):
     reason: str
 
 class RetrievalPlan(BaseModel):
-    """L15 检索前计划：场景路由、主题范围和关键词通道用词。
+    """检索前计划：场景路由、主题范围和关键词通道用词。
 
-    复用 L13 的 QueryRewrite 结果（rewritten_query 直接来自改写层），
+    复用前序模块的 QueryRewrite 结果（rewritten_query 直接来自改写层），
     本层只新增「场景 + 主题范围 + 关键词补词」三个检索信号，不改写用户原话。
     """
     original_query: str
@@ -210,7 +210,7 @@ class RetrievalPlan(BaseModel):
 
 
 class KnowledgeIndex(BaseModel):
-    """L16 内存中的知识索引快照。
+    """内存中的知识索引快照。
 
     version 是全部 chunk 序列化后的 sha256 指纹（截 12 位）——知识库改一个字就变，
     它是所有缓存条目的「身份证」：缓存 key 带上它，旧知识产生的缓存才不会冒充新知识。
@@ -220,14 +220,14 @@ class KnowledgeIndex(BaseModel):
     chunk_count: int
     chunks_by_id: dict[str, KnowledgeChunk]
     # 倒排表 keyword -> chunk_ids。本课只构建并暴露给调试台（inverted_term_count），
-    # 关键词通道仍走词表撞词，和课程版保持一致。
+    # 关键词通道仍走词表撞词，和内部版保持一致。
     inverted_index: dict[str, list[str]]
 
 
 class RetrievalCacheEntry(BaseModel):
-    """L16 检索缓存条目：只存检索+精排后的命中结果，永不存最终自然语言回答。
+    """检索缓存条目：只存检索+精排后的命中结果，永不存最终自然语言回答。
 
-    用户拍板（L16）：缓存放 rerank 之后——商业 rerank 是确定性打分（无采样），
+    用户拍板：缓存放 rerank 之后——商业 rerank 是确定性打分（无采样），
     对同一 query 是确定性变换，缓存连 rerank API 调用一起省。
     """
     index_version: str
@@ -288,28 +288,31 @@ class ChatResponse(BaseModel):
     cost_summary: CostSummary
     reasoning_summary: list[str]
     session_state: dict[str, Any]
-    # L11 新增：引用证据列表，C1/C2 编号和正文 [C1] 一一对应
+    # 新增：引用证据列表，C1/C2 编号和正文 [C1] 一一对应
     citations: list[Citation] = Field(default_factory=list)
-    # L18 新增：工具调用记录（调试台观察 Action / Observation，RAG 分支为空列表）
+    # 新增：工具调用记录（调试台观察 Action / Observation，RAG 分支为空列表）
     tool_calls: list["ToolCallRecord"] = Field(default_factory=list)
-    # L19 新增：需要用户补参数/确认候选时的结构化澄清请求，不需要澄清时为 None。
+    # 新增：需要用户补参数/确认候选时的结构化澄清请求，不需要澄清时为 None。
     clarification: "ClarificationRequest | None" = None
-    # L21 新增：风险等级、降级标记、转人工审批
+    # 新增：风险等级、降级标记、转人工审批
     risk_level: str = "low"
     needs_human_approval: bool = False
     degraded: bool = False
-    # L23 新增：Hooks 治理事件（统一卡口记录）
+    # 新增：Hooks 治理事件（统一卡口记录）
     hook_events: list["HookEvent"] = Field(default_factory=list)
     hook_completion: "HookCompletion | None" = None
-    # L25 新增：TaskPlanner 路由决策 + 公开轨迹
+    # 新增：TaskPlanner 路由决策 + 公开轨迹
     route_plan: "RoutePlan | None" = None
     planner_trace: "PlannerTrace | None" = None
-    # L26 新增：高风险动作资格评估（非高风险请求为 None）
+    # 新增：高风险动作资格评估（非高风险请求为 None）
     risk_assessment: "HighRiskAssessment | None" = None
+    # 新增：本轮最终动作。评测/调试台直接读这个字段，避免从 clarification /
+    # route_plan 反推导致「要求澄清」被误判成「进入工作流」。
+    next_action: str | None = None
 
 # ===========================================================================
-# L17 实时业务事实接入：BusinessFactNeed / BusinessFactResult
-# 小哲 L17 的双链路分叉契约——先判断"需要实时事实吗"，再决定走实时链还是 RAG 链。
+# 实时业务事实接入：BusinessFactNeed / BusinessFactResult
+# 双链路分叉契约——先判断"需要实时事实吗"，再决定走实时链还是 RAG 链。
 # ===========================================================================
 
 class BusinessFactNeed(BaseModel):
@@ -343,7 +346,7 @@ class BusinessFactNeed(BaseModel):
 class BusinessFactResult(BaseModel):
     """实时业务事实服务 lookup 的返回值。
 
-    found=False 三态（小哲 L17 的三道安全闸直接映射）：
+    found=False 三态（三道安全闸直接映射）：
     - 缺参数 → summary 解释缺什么
     - user_matched=False → 越权，事实不属于当前司机
     - source=driver_service / source=self → driver_service 查不到
@@ -358,14 +361,14 @@ class BusinessFactResult(BaseModel):
 
 
 # ===========================================================================
-# L18 Tool Calling 契约：模型看到工具名/描述/参数 schema，真正执行仍由后端控制。
+# Tool Calling 契约：模型看到工具名/描述/参数 schema，真正执行仍由后端控制。
 # ToolSpec 是「工具说明书」形状；TOOL_SPECS 注册表放在 tools/contracts.py。
 # ===========================================================================
 
 class ToolSpec(BaseModel):
     """LLM 可见的工具说明书：名字、描述、必填参数、参数示例。
 
-    L24 增强：工具定义要自带能力边界，而不是让 Hooks / Planner 各自硬编码。
+    增强：工具定义要自带能力边界，而不是让 Hooks / Planner 各自硬编码。
       - read_only: 是否只读（写工具必须经过受控工作流）
       - risk_level: 工具自身的风险等级，供 pre_tool_call 和 TaskPlanner 直接读取
       - boundary: 工具不能做什么（能力边界，随工具一起推给模型）
@@ -378,7 +381,7 @@ class ToolSpec(BaseModel):
     read_only: bool = True
     risk_level: "RiskLevel" = "low"
     boundary: list[str] = Field(default_factory=list)
-    # L24：MCP-style 绑定——每个工具挂 resource_uri 指向边界文档，prompt_id 指向口径模板。
+    # MCP-style 绑定——每个工具挂 resource_uri 指向边界文档，prompt_id 指向口径模板。
     resource_uris: list[str] = Field(default_factory=list)
     prompt_ids: list[str] = Field(default_factory=list)
 
@@ -399,11 +402,11 @@ class ToolObservation(BaseModel):
 
 
 # ===========================================================================
-# L20 ToolResult 与 Observation：工具返回的原始 ToolObservation（含完整业务数据）
+# ToolResult 与 Observation：工具返回的原始 ToolObservation（含完整业务数据）
 # 不能直接进模型上下文，必须压缩成安全 Observation（只保留摘要/关键 facts/被丢弃字段/下一步动作）。
 # ===========================================================================
 
-# L26 新增：高风险资格判断后，把请求路由到受控工作流，而不是直接转人工。
+# 新增：高风险资格判断后，把请求路由到受控工作流，而不是直接转人工。
 NextAction = Literal["answer_user", "fallback_answer", "ask_clarification", "route_to_controlled_workflow", "transfer_to_human"]
 
 
@@ -421,13 +424,13 @@ ErrorCategory = Literal[
 
 
 class Observation(BaseModel):
-    """L20：压缩后的安全 Observation，可进入模型回答上下文。
+    """压缩后的安全 Observation，可进入模型回答上下文。
 
     - summary：一句话摘要，直接可进 prompt
     - facts：结构化关键事实键值对，模型可引用
     - omitted_fields：显式记录哪些原始字段被丢弃（便于调试和审计）
     - next_action：answer_user / fallback_answer / ask_clarification
-    - error_category：L21 新增，错误分类供降级层判断
+    - error_category：新增，错误分类供降级层判断
     """
     tool_name: str
     status: Literal["success", "error"]
@@ -435,7 +438,7 @@ class Observation(BaseModel):
     facts: dict[str, Any] = Field(default_factory=dict)
     omitted_fields: list[str] = Field(default_factory=list)
     next_action: NextAction = "answer_user"
-    # L21 新增：错误分类，工具层 / Observation 压缩层共同标记
+    # 新增：错误分类，工具层 / Observation 压缩层共同标记
     error_category: ErrorCategory = "none"
 
 
@@ -446,7 +449,7 @@ class ToolCallRecord(BaseModel):
 
 
 # ===========================================================================
-# L19 工具澄清契约：LLM 只产出 ClarificationPlan 草案，
+# 工具澄清契约：LLM 只产出 ClarificationPlan 草案，
 # 后端按 ToolSpec 重算必填字段，缺参数时先反问用户而不是硬调工具。
 # ===========================================================================
 
@@ -481,7 +484,7 @@ class ClarificationPlan(BaseModel):
     model_name: str | None = None
 
 
-# —— L14 reranker 数据结构 ——
+# —— reranker 数据结构 ——
 # 和 KnowledgeHit 不同，这两个不是「每次请求都要序列化给前端」的契约，
 # 只在后端 reranker 内部传递，所以用 dataclass 而不是 pydantic BaseModel。
 @dataclass(frozen=True)
@@ -647,11 +650,11 @@ class ReleasePublishResult(BaseModel):
 
 
 # ===========================================================================
-# L21 错误降级契约：DegradationState / ToolExecutionError / ModelServiceError
+# 错误降级契约：DegradationState / ToolExecutionError / ModelServiceError
 # ===========================================================================
 
 class DegradationState(BaseModel):
-    """L21：降级状态，记录本轮是否触发错误分类 + 兜底话术。"""
+    """降级状态，记录本轮是否触发错误分类 + 兜底话术。"""
     degraded: bool
     error_category: ErrorCategory = "none"
     retry_count: int = 0
@@ -667,11 +670,11 @@ class ToolExecutionError(Exception):
 
 
 # ===========================================================================
-# L23 Hooks 治理契约
+# Hooks 治理契约
 # ===========================================================================
 
 HookType = Literal["pre_tool_call", "post_tool_call", "on_error", "on_completion"]
-# L24：工具自身的风险等级也需要 medium（如投诉、涉及用户权益的只读查询）。
+# 工具自身的风险等级也需要 medium（如投诉、涉及用户权益的只读查询）。
 RiskLevel = Literal["low", "medium", "high"]
 
 
@@ -699,7 +702,7 @@ class HookCompletion(BaseModel):
 
 
 # ===========================================================================
-# L24 司机域 MCP 目录契约：多团队协作时，工具边界有标准位置。
+# 司机域 MCP 目录契约：多团队协作时，工具边界有标准位置。
 # 每个工具挂 resource_uri 指向独立的边界文档，prompt_id 指向统一的口径模板。
 # ===========================================================================
 
@@ -728,7 +731,7 @@ class MCPBindingSummary(BaseModel):
 
 
 # ===========================================================================
-# L25 TaskPlanner 路由契约：RoutePlan 是可校验的入口决策，不是模型长计划。
+# TaskPlanner 路由契约：RoutePlan 是可校验的入口决策，不是模型长计划。
 # 它告诉后续链路要不要 RAG、要不要工具、允许哪些工具、风险有多高，
 # 以及是否应该交给后续受控售后路径。
 # ===========================================================================
@@ -758,7 +761,7 @@ class RoutePlan(BaseModel):
 class RoutePlanCandidate(BaseModel):
     """模型给出的路由候选（只做提议，不具执行资格）。
 
-    对标小哲 L41 的 RoutePlanCandidate：模型可以补充工具和知识域，
+    RoutePlanCandidate：模型可以补充工具和知识域，
     但不能自相矛盾、不能降低风险。任何一条校验不过，候选整体作废，退回规则基线。
     """
 
@@ -804,7 +807,7 @@ class PlannerTrace(BaseModel):
 
 
 # ===========================================================================
-# L26 高风险动作边界契约：HighRiskAssessment 只做资格判断，不执行写动作。
+# 高风险动作边界契约：HighRiskAssessment 只做资格判断，不执行写动作。
 # 司机域：退款/补偿类诉求必须先判断资格，明确列出被禁止的写动作。
 # ===========================================================================
 
@@ -827,7 +830,7 @@ class HighRiskAssessment(BaseModel):
 
 
 # ===========================================================================
-# L41 对齐新增契约：评测回归 + 反馈归因回填。
+# 新增契约：评测回归 + 反馈归因回填。
 # 字段口径按司机域（session / coupon / refund）来，不复用电商订单字段。
 # ===========================================================================
 

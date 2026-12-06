@@ -1,12 +1,12 @@
-"""L24：MCP 工具目录——汇总所有 MCP Server 的工具绑定信息。
+"""MCP 工具目录——汇总所有 MCP Server 的工具绑定信息。
 
-和小哲电商 mcp_catalog/catalog.py 对齐：
+和 mcp_catalog/catalog.py 对齐：
 - MCPCatalog：读取 mcp_servers.json，汇总所有 MCP 工具
 - binding_summary：给 agent/调试台看的工具清单
 
 本课次演化：
-- L24 mcp-catalog：MCP 工具目录 + binding summary
-- L41 final-rehearsal：终态 MCP 集成
+-  mcp-catalog：MCP 工具目录 + binding summary
+-  final-rehearsal：终态 MCP 集成
 
 被谁调用：agents/customer_service_agent.py（工具路由时）或调试台展示
 """

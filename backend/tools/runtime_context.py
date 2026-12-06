@@ -1,6 +1,6 @@
 """Runtime Context：读取请求自带的已知事实 + 归属边界 + 脱敏。
 
-对标小哲 L41 `tools/runtime_context.py`。和 `integrations/driver_service_client.py` 的分工：
+`tools/runtime_context.py`。和 `integrations/driver_service_client.py` 的分工：
 
 - 下游客户端：调后端拿**实时业务事实**（可能失败 → 降级）
 - 本模块：只读请求里用户**已知**的信息，且只允许当前用户自己的；进入模型前统一脱敏

@@ -1,6 +1,6 @@
-"""L25 司机域 TaskPlanner：把 chat() 里硬编码的分支判断抽象成可校验的 RoutePlan。
+"""司机域 TaskPlanner：把 chat() 里硬编码的分支判断抽象成可校验的 RoutePlan。
 
-设计原则（对照小哲电商 L25）：
+设计原则：
 1. 规则优先：plan_by_rules() 用确定性词表生成高置信 RoutePlan，confidence >= 0.85 直接返回，省模型调用。
 2. 低置信时才调分类模型补充（diver 当前环境模型调用成本高，默认走规则，模型接口预留）。
 3. _apply_safety_constraints() 统一高风险覆盖：退款/补偿类诉求必须走受控路径，模型不能把写动作降成轻路径。
@@ -40,7 +40,7 @@ from tools.catalog import DRIVER_TOOL_CATALOG
 class ToolCatalog:
     """从 DriverToolCatalog 生成工具候选列表，供 TaskPlanner 收窄 required_tools。
 
-    L24：工具候选完全从 MCP-style 目录派生（domain / read_only / risk_level / boundary / resource_uris），
+    工具候选完全从 MCP-style 目录派生（domain / read_only / risk_level / boundary / resource_uris），
     不再在 Planner 里硬编码"哪个工具属于哪个域、哪个工具风险高"。
     """
 
@@ -148,7 +148,7 @@ class TaskPlanner:
     ) -> RoutePlan:
         """把模型候选收敛进规则基线。
 
-        三条硬约束（对标 L41）：
+        三条硬约束：
         1. intent 必须和规则基线一致，否则整体作废；
         2. 工具只能在工具目录给出的候选里补，知识域已在 router_client 层过滤；
         3. **风险等级、是否进 workflow、是否走 RAG 一律由基线决定**——模型只能补工具和

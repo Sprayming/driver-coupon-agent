@@ -9,8 +9,8 @@
 #   collision  关键词跨意图冲突
 #   boundary   信息不足或与业务无关
 
-version: v1
-description: 意图分类 v1，56 条中文司机口语样本（自建，非盲测）
+version: v2
+description: 意图分类 v2，120 条中文司机口语样本（v1 的 56 条 + 64 条扩充，自建，非盲测）
 
 cases:
   # —— refund_request（退款/退卡） ——
@@ -248,5 +248,276 @@ cases:
     tags: [boundary]
   - case_id: unknown-06
     user_message: "这个怎么办？"
+    expected_intent: unknown
+    tags: [boundary]
+
+  # ================= v2 扩充（64 条） =================
+  # refund_request
+  - case_id: refund-13
+    user_message: "券买了没用上，能退不"
+    expected_intent: refund_request
+    tags: [paraphrase]
+  - case_id: refund-14
+    user_message: "这个钱能原路退回吗"
+    expected_intent: refund_request
+    tags: [paraphrase]
+  - case_id: refund-15
+    user_message: "我想退掉昨天买的日卡"
+    expected_intent: refund_request
+    tags: [keyword]
+  - case_id: refund-16
+    user_message: "申请售后，把卡退了"
+    expected_intent: refund_request
+    tags: [paraphrase]
+  - case_id: refund-17
+    user_message: "买重了，退一张"
+    expected_intent: refund_request
+    tags: [paraphrase]
+  - case_id: refund-18
+    user_message: "卡还没激活，能退吗"
+    expected_intent: refund_request
+    tags: [paraphrase]
+  - case_id: refund-19
+    user_message: "不想买了，退款流程是什么"
+    expected_intent: refund_request
+    tags: [keyword]
+  - case_id: refund-20
+    user_message: "这笔订单能撤销退款吗"
+    expected_intent: refund_request
+    tags: [keyword]
+  - case_id: refund-21
+    user_message: "不用退款了，帮我查下订单状态"
+    expected_intent: order_query
+    tags: [negation, collision]
+  - case_id: refund-22
+    user_message: "别给我退，我先问问核销记录"
+    expected_intent: order_query
+    tags: [negation, collision]
+
+  # order_query
+  - case_id: order-09
+    user_message: "我的券核销了吗"
+    expected_intent: order_query
+    tags: [keyword]
+  - case_id: order-10
+    user_message: "订单到账了没"
+    expected_intent: order_query
+    tags: [keyword]
+  - case_id: order-11
+    user_message: "帮我查下这张卡的状态"
+    expected_intent: order_query
+    tags: [paraphrase]
+  - case_id: order-12
+    user_message: "昨天那单核销成功了吗"
+    expected_intent: order_query
+    tags: [keyword]
+  - case_id: order-13
+    user_message: "卡券还有效吗"
+    expected_intent: order_query
+    tags: [paraphrase]
+  - case_id: order-14
+    user_message: "我的订单在哪看"
+    expected_intent: order_query
+    tags: [paraphrase]
+  - case_id: order-15
+    user_message: "这笔核销记录能查一下吗"
+    expected_intent: order_query
+    tags: [keyword]
+  - case_id: order-16
+    user_message: "券没到账，怎么回事"
+    expected_intent: order_query
+    tags: [paraphrase, collision]
+  - case_id: order-17
+    user_message: "券怎么核销，顺带问下退款规则"
+    expected_intent: order_query
+    tags: [multi, collision]
+
+  # promotion_consult
+  - case_id: promo-09
+    user_message: "最近有什么优惠活动"
+    expected_intent: promotion_consult
+    tags: [keyword]
+  - case_id: promo-10
+    user_message: "周末有打折吗"
+    expected_intent: promotion_consult
+    tags: [keyword]
+  - case_id: promo-11
+    user_message: "新用户有什么福利"
+    expected_intent: promotion_consult
+    tags: [paraphrase]
+  - case_id: promo-12
+    user_message: "这个月充值有活动吗"
+    expected_intent: promotion_consult
+    tags: [keyword]
+  - case_id: promo-13
+    user_message: "优惠券怎么领"
+    expected_intent: promotion_consult
+    tags: [keyword]
+  - case_id: promo-14
+    user_message: "有没有买赠活动"
+    expected_intent: promotion_consult
+    tags: [paraphrase]
+  - case_id: promo-15
+    user_message: "会员日是哪天"
+    expected_intent: promotion_consult
+    tags: [paraphrase]
+  - case_id: promo-16
+    user_message: "现在开卡划算吗"
+    expected_intent: promotion_consult
+    tags: [paraphrase]
+  - case_id: promo-17
+    user_message: "这个券怎么退，是不是还有活动"
+    expected_intent: refund_request
+    tags: [multi, collision]
+
+  # product_consult
+  - case_id: product-09
+    user_message: "日卡和夜卡有什么区别"
+    expected_intent: product_consult
+    tags: [keyword]
+  - case_id: product-10
+    user_message: "哪种卡最划算"
+    expected_intent: product_consult
+    tags: [paraphrase]
+  - case_id: product-11
+    user_message: "月卡多少钱"
+    expected_intent: product_consult
+    tags: [keyword]
+  - case_id: product-12
+    user_message: "时段卡怎么用"
+    expected_intent: product_consult
+    tags: [keyword]
+  - case_id: product-13
+    user_message: "推荐一个适合跑早晚高峰的卡"
+    expected_intent: product_consult
+    tags: [paraphrase]
+  - case_id: product-14
+    user_message: "周卡有吗"
+    expected_intent: product_consult
+    tags: [keyword]
+  - case_id: product-15
+    user_message: "这个卡包含哪些时段"
+    expected_intent: product_consult
+    tags: [paraphrase]
+  - case_id: product-16
+    user_message: "新人买哪种卡合适"
+    expected_intent: product_consult
+    tags: [paraphrase]
+  - case_id: product-17
+    user_message: "月卡和日卡哪个划算，能退吗"
+    expected_intent: product_consult
+    tags: [multi, collision]
+
+  # complaint
+  - case_id: complaint-09
+    user_message: "你们这什么服务态度"
+    expected_intent: complaint
+    tags: [paraphrase]
+  - case_id: complaint-10
+    user_message: "等了半天没人理"
+    expected_intent: complaint
+    tags: [paraphrase]
+  - case_id: complaint-11
+    user_message: "我要投诉你们"
+    expected_intent: complaint
+    tags: [keyword]
+  - case_id: complaint-12
+    user_message: "这也太坑了吧"
+    expected_intent: complaint
+    tags: [paraphrase]
+  - case_id: complaint-13
+    user_message: "再这样我就去举报"
+    expected_intent: complaint
+    tags: [keyword]
+  - case_id: complaint-14
+    user_message: "客服一直踢皮球"
+    expected_intent: complaint
+    tags: [paraphrase]
+  - case_id: complaint-15
+    user_message: "我要个说法"
+    expected_intent: complaint
+    tags: [keyword]
+  - case_id: complaint-16
+    user_message: "太失望了，必须给个解释"
+    expected_intent: complaint
+    tags: [paraphrase]
+  - case_id: complaint-17
+    user_message: "没人处理，我要退钱"
+    expected_intent: complaint
+    tags: [multi, collision]
+
+  # general_chat
+  - case_id: chat-07
+    user_message: "你好"
+    expected_intent: general_chat
+    tags: [keyword]
+  - case_id: chat-08
+    user_message: "在吗"
+    expected_intent: general_chat
+    tags: [keyword]
+  - case_id: chat-09
+    user_message: "谢谢啊"
+    expected_intent: general_chat
+    tags: [keyword]
+  - case_id: chat-10
+    user_message: "你是机器人吗"
+    expected_intent: general_chat
+    tags: [paraphrase]
+  - case_id: chat-11
+    user_message: "早上好"
+    expected_intent: general_chat
+    tags: [keyword]
+  - case_id: chat-12
+    user_message: "辛苦了"
+    expected_intent: general_chat
+    tags: [paraphrase]
+  - case_id: chat-13
+    user_message: "你是谁"
+    expected_intent: general_chat
+    tags: [paraphrase]
+  - case_id: chat-14
+    user_message: "没事了，谢谢"
+    expected_intent: general_chat
+    tags: [paraphrase]
+  - case_id: chat-15
+    user_message: "嗯嗯好的收到"
+    expected_intent: general_chat
+    tags: [boundary]
+
+  # unknown
+  - case_id: unknown-07
+    user_message: "今天天气怎么样"
+    expected_intent: unknown
+    tags: [boundary]
+  - case_id: unknown-08
+    user_message: "帮我写首诗"
+    expected_intent: unknown
+    tags: [boundary]
+  - case_id: unknown-09
+    user_message: "附近有什么好吃的"
+    expected_intent: unknown
+    tags: [boundary]
+  - case_id: unknown-10
+    user_message: "股票怎么买"
+    expected_intent: unknown
+    tags: [boundary]
+  - case_id: unknown-11
+    user_message: "明天会下雨吗"
+    expected_intent: unknown
+    tags: [boundary]
+  - case_id: unknown-12
+    user_message: "推荐一部电影"
+    expected_intent: unknown
+    tags: [boundary]
+  - case_id: unknown-13
+    user_message: "红烧肉怎么做"
+    expected_intent: unknown
+    tags: [boundary]
+  - case_id: unknown-14
+    user_message: "帮我订张机票"
+    expected_intent: unknown
+    tags: [boundary]
+  - case_id: unknown-15
+    user_message: "你们公司在哪里"
     expected_intent: unknown
     tags: [boundary]

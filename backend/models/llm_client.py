@@ -1,4 +1,4 @@
-﻿"""模型客户端层，封装 OpenAI-compatible 聊天模型调用和错误边界。"""
+"""模型客户端层，封装 OpenAI-compatible 聊天模型调用和错误边界。"""
 
 from __future__ import annotations
 

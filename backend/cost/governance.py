@@ -13,7 +13,7 @@ from config.settings import DEFAULT_INPUT_CNY_PER_1K, DEFAULT_OUTPUT_CNY_PER_1K
 def estimate_tokens(text: str) -> int:
     """模型平台未返回 usage 时，用本地估算兜底观察趋势。"""
 
-    # 课程重点：这是趋势估算，不是 tokenizer。真实计费仍以模型平台 usage 为准。
+    # 重点：这是趋势估算，不是 tokenizer。真实计费仍以模型平台 usage 为准。
     ascii_chars = sum(1 for char in text if ord(char) < 128)
     non_ascii_chars = len(text) - ascii_chars
     return max(1, ascii_chars // 4 + non_ascii_chars // 2)
@@ -41,7 +41,7 @@ def _read_usage_int(usage: dict[str, Any], *names: str) -> int | None:
 
 
 def parse_model_usage(payload: dict[str, Any]) -> TokenUsage | None:
-    """把模型响应里的 usage 标准化成课程统一的 TokenUsage。"""
+    """把模型响应里的 usage 标准化成统一的 TokenUsage。"""
 
     usage = payload.get("usage")
     if not isinstance(usage, dict):
@@ -78,7 +78,7 @@ def parse_model_usage(payload: dict[str, Any]) -> TokenUsage | None:
 
 
 def read_price_per_1k(name: str, default: float) -> float:
-    """读取每千 token 单价配置，配置无效时回到课程默认值。"""
+    """读取每千 token 单价配置，配置无效时回到内部默认值。"""
 
     raw_value = os.getenv(name)
     if raw_value is None:
@@ -100,7 +100,7 @@ def build_cost_summary(messages: list[dict[str, str]], answer: str, usage: Token
         total_tokens = usage.total_tokens
         usage_details = usage.details
         token_source: Literal["model_usage", "local_estimate"] = "model_usage"
-        pricing_note = "优先使用模型平台返回的 usage；金额仍按课程默认单价做趋势观察，真实账单以平台计费为准。"
+        pricing_note = "优先使用模型平台返回的 usage；金额仍按内部默认单价做趋势观察，真实账单以平台计费为准。"
     else:
         prompt_tokens = estimated_prompt_tokens
         answer_tokens = estimate_tokens(answer)
@@ -111,7 +111,7 @@ def build_cost_summary(messages: list[dict[str, str]], answer: str, usage: Token
 
     input_price = read_price_per_1k("AGENT_COURSE_INPUT_CNY_PER_1K", DEFAULT_INPUT_CNY_PER_1K)
     output_price = read_price_per_1k("AGENT_COURSE_OUTPUT_CNY_PER_1K", DEFAULT_OUTPUT_CNY_PER_1K)
-    # 课程重点：很多模型平台输入 token 和输出 token 单价不同，所以这里分开计算。
+    # 重点：很多模型平台输入 token 和输出 token 单价不同，所以这里分开计算。
     input_cost = prompt_tokens / 1000 * input_price
     output_cost = answer_tokens / 1000 * output_price
     return CostSummary(
@@ -129,7 +129,7 @@ def build_cost_summary(messages: list[dict[str, str]], answer: str, usage: Token
 
 
 # ===========================================================================
-# L41 对齐：Observation 压缩估算 + 预算告警
+# Observation 压缩估算 + 预算告警
 # ===========================================================================
 
 # 单轮 token 预算的保守默认值；超过就告警，用于发现上下文膨胀。

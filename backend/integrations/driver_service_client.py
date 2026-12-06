@@ -1,6 +1,6 @@
-"""L17 司机域：运力业务后端只读客户端。
+"""司机域：运力业务后端只读客户端。
 
-身份委托结构照搬小哲 L17 integrations/ecommerce_client.py：
+身份委托结构照搬 integrations/ecommerce_client.py：
   - Agent 服务方头：X-Agent-Service-Token（让业务后端知道请求来自可信 Agent）
   - 身份头：X-Agent-Driver-Id（"以该司机身份"调 API，越权由业务后端 403/404 拒掉）
 
@@ -27,7 +27,7 @@ def driver_service_base_url() -> str:
 
 
 def delegated_service_headers(current_driver_id: str | None) -> dict[str, str]:
-    """服务身份头 + 当前司机 ID 头（小哲 L17 的 fail-closed 身份委托结构）。"""
+    """服务身份头 + 当前司机 ID 头（fail-closed 身份委托结构）。"""
     driver_id = str(current_driver_id or "").strip()
     token = os.getenv(
         "AGENT_DRIVER_SERVICE_TOKEN",
@@ -43,7 +43,7 @@ def driver_service_get(
     *,
     delegated_driver_id: str | None = None,
 ) -> tuple[dict[str, Any] | list[Any] | None, bool]:
-    """司机运力后端只读 GET。双重越权校验（小哲同款）：
+    """司机运力后端只读 GET。双重越权校验（同款设计）：
 
     1. HTTP 状态码级：403/404 → 保守算越权
     2. data 级：成功后比对 data.driverId 归属（后端若有漏洞，Agent 这层兜住）
@@ -122,7 +122,7 @@ def driver_qualification_fact_from_service(
     )
 
 
-# ── L17 新增四类：退款 / 卡券 / 核销 / 收入 ──
+# ── 新增四类：退款 / 卡券 / 核销 / 收入 ──
 
 
 def driver_refund_fact_from_service(

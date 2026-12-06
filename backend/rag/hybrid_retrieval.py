@@ -1,6 +1,6 @@
-"""混合检索门面（对标小哲 L41 `rag/hybrid_retrieval.py`）。
+"""混合检索门面。
 
-L41 用一个 `retrieve_knowledge` 收口「向量 + 关键词 + BM25 + 融合 + 精排」。
+用一个 `retrieve_knowledge` 收口「向量 + 关键词 + BM25 + 融合 + 精排」。
 本项目底层仍拆成 vector_store / search_engine / fusion / index_cache 四个模块，
 本文件只做编排门面：Agent 只依赖这里，不再直接拼三路召回。
 
@@ -31,7 +31,8 @@ from rag.vector_store import (
     retrieve_by_vector,
 )
 
-# 与 L41 同名导出：查询归一化、索引读取、缓存重置都属于检索层，不属于 Agent。
+# 与  同名导出：查询归一化、索引读取、缓存重置都属于检索层，不属于 Agent。
+
 __all__ = [
     "HybridRetrievalResult",
     "get_knowledge_index",
@@ -58,13 +59,13 @@ class HybridRetrievalResult:
 
 
 def get_knowledge_index() -> KnowledgeIndex:
-    """返回当前进程内知识索引（L41 同款入口，实现仍在 rag/index_cache.py）。"""
+    """ 返回当前进程内知识索引（ 同款入口，实现仍在 rag/index_cache.py）。 """
 
     return _get_knowledge_index()
 
 
 def reset_hybrid_index_and_cache() -> None:
-    """重置知识索引与检索缓存（L41 同款入口，实现仍在 rag/index_cache.py）。"""
+    """ 重置知识索引与检索缓存（ 同款入口，实现仍在 rag/index_cache.py）。 """
 
     _reset_index_and_cache()
 

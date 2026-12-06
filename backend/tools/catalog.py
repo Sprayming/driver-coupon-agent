@@ -1,6 +1,6 @@
-"""L24 司机域 MCP-style 工具目录。
+"""司机域 MCP-style 工具目录。
 
-设计原则（对照小哲电商 L24 MCPCatalog）：
+设计原则：
 1. 工具定义自带 resource_uri 和 prompt_id，边界有标准位置，不散落在 description 里。
 2. catalog 统一管理 tools / resources / prompts，Agent 和 Hooks 从目录读，不从 TOOL_SPECS 直接读。
 3. binding_summary() 返回工具 + 资源 + Prompt 的绑定关系，让调试台看到"这个工具挂了哪些边界文档"。
@@ -42,7 +42,7 @@ class DriverToolCatalog:
         self._prompts = self._build_prompts()
 
     def load_tool_specs(self, tool_specs: list[ToolSpec]) -> None:
-        """L24：用 MCP 客户端拉回来的工具池重建目录，资源文档跟着重算。"""
+        """ ：用 MCP 客户端拉回来的工具池重建目录，资源文档跟着重算。 """
         if not tool_specs:
             return
         self._tools = {spec.name: spec for spec in tool_specs}

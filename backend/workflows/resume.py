@@ -1,6 +1,6 @@
-"""L30-L31：HITL（Human-in-the-Loop）人工审批恢复流程。
+"""HITL（Human-in-the-Loop）人工审批恢复流程。
 
-和小哲电商 workflows/resume.py 对齐：
+和 workflows/resume.py 对齐：
 - resume_workflow：人工审批通过后，恢复暂停的 LangGraph 图
 - 幂等保护：同一个 thread_id + 同一个审批结果只处理一次（落库，不依赖进程内存）
 - checkpoint 恢复：从 SqliteSaver 持久化的 checkpoint 恢复图状态

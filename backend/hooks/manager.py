@@ -1,4 +1,4 @@
-"""L23：Hooks 治理层。工具前、工具后、错误和完成事件在这里统一记录。
+"""Hooks 治理层。工具前、工具后、错误和完成事件在这里统一记录。
 
 diver 司机域适配：
 - redact 额外覆盖 driver_xxx / 银行卡号 等司机敏感字段
@@ -58,20 +58,20 @@ class HookManager:
     def pre_tool_call(self, action: ToolAction, request: ChatRequest, spec: ToolSpec) -> HookEvent:
         """工具执行前统一校验必填参数 + 写动作拦截 + 脱敏摘要。
 
-        L24：读工具定义自带的 read_only / risk_level / boundary，
+        读工具定义自带的 read_only / risk_level / boundary，
         而不是在 Hooks 里硬编码某个工具名。
         """
         self.tool_count += 1
         self.touched_tools.add(action.tool_name)
         missing = [field for field in spec.required if not action.arguments.get(field)]
-        # L24：写工具一律在轻路径拦截，必须走受控工作流。
+        # 写工具一律在轻路径拦截，必须走受控工作流。
         is_write_action = not spec.read_only
         safe_args, redacted_args = self.redact(action.arguments)
         safe_msg_preview, redacted_msg = self.redact(request.user_message[:240])
         redacted = redacted_args or redacted_msg
         if redacted:
             self.redacted_count += 1
-        # L24：从工具定义读 resource_uris，把边界文档内容写进事件（供审计和调试台展示）。
+        # 从工具定义读 resource_uris，把边界文档内容写进事件（供审计和调试台展示）。
         resource_contents = []
         for uri in spec.resource_uris:
             try:

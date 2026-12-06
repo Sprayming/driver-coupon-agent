@@ -1,4 +1,4 @@
-"""Task 22 验证：L17 tool-calling 全链路覆盖（TR-22.1 / TR-22.2 / TR-22.3）。
+"""Task 22 验证：tool-calling 全链路覆盖（TR-22.1 / TR-22.2 / TR-22.3）。
 
 TR-22.1：四类新事实（driver_refund / driver_coupon / driver_verification / driver_income）
          found=True 时走 answer_with_tool_fact，session_state.business_fact 完整。
@@ -43,12 +43,12 @@ def _mock_chat_llm(monkeypatch):
 
     monkeypatch.setattr("agents.customer_service_agent.call_chat_model", fake_caller)
     monkeypatch.setattr("models.llm_client.call_chat_model", fake_caller)
-    # L18：测试强制走 L17 确定性路径——让 LangChain Tool Calling 不可用，
+    # 测试强制走确定性路径——让 LangChain Tool Calling 不可用，
     # 这样 LLM 选工具的非确定性不影响测试断言。
     def _raise_no_model(*a, **kw):
         raise RuntimeError("no model for tests")
     monkeypatch.setattr("agents.customer_service_agent.create_tool_calling_model", _raise_no_model)
-    # L19：澄清规划器同样在测试里禁用，让实时分支降级到 L17 直查。
+    # 澄清规划器同样在测试里禁用，让实时分支降级到直查。
     # 否则规划器会真的发起 LLM 调用，缺参场景还会走进澄清分支，
     # 断言 answer_path 会变成 clarification_required。
     from models.clarification_planner import ClarificationPlannerModelClient
@@ -291,14 +291,14 @@ def test_tr22_3_unauthorized_downgrade_safely(monkeypatch, _patch_embeddings, _m
     assert resp.citations == [] or rag["answer_path"] == "answer_with_citations"
 
 
-# ── L19：澄清链路（规划器可用时的分支） ──
+# ── 澄清链路（规划器可用时的分支） ──
 
 
 @pytest.fixture()
 def _mock_planner(monkeypatch):
-    """规划器返回固定 ClarificationPlan，专测 L19 澄清分支。
+    """规划器返回固定 ClarificationPlan，专测澄清分支。
 
-    必须排在 _mock_chat_llm 之后应用（后者把规划器设成抛异常走 L17 降级）。
+    必须排在 _mock_chat_llm 之后应用（后者把规划器设成抛异常走降级）。
     """
     from api.schemas import ClarificationPlan
     from models.clarification_planner import ClarificationPlannerModelClient
@@ -413,7 +413,7 @@ def test_l19_missing_coupon_id_asks_before_tool(monkeypatch, _patch_embeddings, 
     assert resp.tool_calls == []
 
 
-# ── L19 课程形态：卡券候选 + 工具后澄清 ──
+# ── 卡券候选 + 工具后澄清 ──
 
 
 def _coupon_plan(self, request, tool_specs=None):

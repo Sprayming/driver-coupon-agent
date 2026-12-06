@@ -1,4 +1,4 @@
-"""L19 司机域：LLM 澄清规划客户端。
+"""司机域：LLM 澄清规划客户端。
 
 模型只产出 ClarificationPlan 草案，不直接调工具、不读数据库、
 不能替用户从候选活动里选一个；后端仍按 ToolSpec 和当前司机身份硬校验。
@@ -35,7 +35,7 @@ def strip_json_fence(content: str) -> str:
 def tool_specs_for_prompt() -> list[dict[str, Any]]:
     """把工具说明书转成 Prompt 里的可读清单。
 
-    L24：把工具自带的能力边界（read_only / boundary）一起推给模型，
+    把工具自带的能力边界（read_only / boundary）一起推给模型，
     让模型知道哪些动作这个工具做不了，而不是只看到参数 schema。
     """
     return [

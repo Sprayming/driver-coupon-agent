@@ -2,7 +2,7 @@ __pycache__/
 *.pyc
 .pytest_cache/
 .env
-course.env
+local.env
 *.local
 chroma_db/
 .trae/
@@ -13,7 +13,9 @@ node_modules/
 dist/
 .DS_Store
 
-# 个人材料：课程讲义、算法题、面试复盘、简历（不入库）
+# 个人材料：内部讲义、算法题、面试复盘、简历（不入库）
+articles/
+interview-reports/
 第*讲-*.md
 第*讲-*.pdf
 FDE算法题清单-30题.*
@@ -22,3 +24,6 @@ FDE算法题清单-30题.*
 面试追问速答卡.md
 周明-简历*
 rag-platform-tech-notes.md
+
+# 课程环境配置（含密钥，不入库）
+course.env

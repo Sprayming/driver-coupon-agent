@@ -1,4 +1,4 @@
-﻿"""发布 / 灰度 / 回滚服务（Task 6 起）。
+"""发布 / 灰度 / 回滚服务（Task 6 起）。
 
 Task 6：publish_release 不可变快照 + 门禁 hook；
 Task 7：resolve_gray_route 灰度路由 + 灰度配置；

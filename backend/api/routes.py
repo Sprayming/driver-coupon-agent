@@ -19,6 +19,7 @@ from api.schemas import (
     FeedbackSubmitResponse,
 )
 from config import settings
+from eval_center.badcases import record_feedback_case
 from evals.runner import EvalRunner
 from feedback.attribution import FailureAttributor, build_backfilled_case
 from mcp_catalog.catalog import get_mcp_catalog
@@ -26,12 +27,12 @@ from state.session_state import BACKFILLED_CASES, FEEDBACK_RECORDS
 from tools.catalog import DRIVER_TOOL_CATALOG
 
 SERVICE_NAME = "driver-coupon-refund-agent"
-# 与 main.py 的 FastAPI title 保持一致，不写课程课次号。
+# 与 main.py 的 FastAPI title 保持一致，不写课次号。
 SERVICE_VERSION = "v0.1"
 
 
 class ChatResumeRequest(BaseModel):
-    """L30-L31：HITL 人工审批恢复请求。
+    """HITL 人工审批恢复请求。
 
     coupon_id 用来拼审批线程键（session_id:coupon_id）——发起时就是这么拼的，
     恢复时少传就会找不到对应的 checkpoint。只带订单号发起的单子可以不传。
@@ -149,7 +150,7 @@ def create_router(agent_provider: Any) -> APIRouter:
 
     @router.post("/chat/resume")
     def chat_resume(request: ChatResumeRequest) -> dict[str, Any]:
-        """L30-L31：HITL 人工审批后恢复暂停的退款 Workflow。"""
+        """HITL 人工审批后恢复暂停的退款 Workflow。"""
         from workflows.after_sale_graph import build_thread_id
         from workflows.resume import resume_refund_workflow
         return resume_refund_workflow(
@@ -163,19 +164,19 @@ def create_router(agent_provider: Any) -> APIRouter:
 
     @router.get("/trace/{session_id}")
     def get_trace(session_id: str) -> dict[str, Any]:
-        """L37：查询某个会话的全链路 Trace 事件。"""
+        """查询某个会话的全链路 Trace 事件。"""
 
         return _trace_payload(session_id)
 
     @router.get("/sessions/{session_id}/trace")
     def get_session_trace(session_id: str) -> dict[str, Any]:
-        """L41 对齐路径：与 /trace/{session_id} 返回同一份数据，旧路径继续保留。"""
+        """兼容路径：与 /trace/{session_id} 返回同一份数据，旧路径继续保留。"""
 
         return _trace_payload(session_id)
 
     @router.post("/eval/run", response_model=EvalRunResponse)
     def run_eval(request: EvalRunRequest | None = None) -> EvalRunResponse:
-        """L41 对齐：按 case_id 跑司机域回归评测；未指定用例时不执行。"""
+        """按 case_id 跑司机域回归评测；未指定用例时不执行。"""
 
         case_id = request.case_id if request else None
         if not case_id:
@@ -191,7 +192,7 @@ def create_router(agent_provider: Any) -> APIRouter:
 
     @router.post("/feedback/submit", response_model=FeedbackSubmitResponse)
     def submit_feedback(request: FeedbackRequest) -> FeedbackSubmitResponse:
-        """L41 对齐：提交反馈 → 取 Trace → 归因 → 回填回归 case → 落库。"""
+        """提交反馈 → 取 Trace → 归因 → 回填回归 case → 落库。"""
 
         events = _trace_payload(request.session_id)["events"]
         eval_report: EvalRunResponse | None = None
@@ -214,6 +215,11 @@ def create_router(agent_provider: Any) -> APIRouter:
         )
         backfilled_case = build_backfilled_case(request, attribution, base_case, events)
         BACKFILLED_CASES.append(backfilled_case)
+        # 同步落失败样本池，避免进程重启后回填用例丢失。
+        record_feedback_case(
+            backfilled_case,
+            runtime_context=getattr(base_case, "runtime_context", None),
+        )
 
         record = FeedbackRecord(
             feedback_id=f"fb-{len(FEEDBACK_RECORDS) + 1:03d}",

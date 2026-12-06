@@ -1,0 +1,97 @@
+{
+  "regression": {
+    "pass_rate": 0.9,
+    "error_rate": 0.05,
+    "latency.p95_ms": 20000
+  },
+  "intent_bakeoff": {
+    "providers": {
+      "rules": {
+        "status": "ok",
+        "total": 120,
+        "valid_total": 120,
+        "error_count": 0,
+        "error_rate": 0.0,
+        "accuracy": 0.6,
+        "accuracy_all": 0.6,
+        "macro_f1": 0.6268,
+        "latency": {
+          "avg_ms": 0.0,
+          "p95_ms": 0.0
+        }
+      },
+      "hybrid": {
+        "status": "ok",
+        "total": 120,
+        "valid_total": 120,
+        "error_count": 0,
+        "error_rate": 0.0,
+        "accuracy": 0.9333,
+        "accuracy_all": 0.9333,
+        "macro_f1": 0.9306,
+        "latency": {
+          "avg_ms": 394.8,
+          "p95_ms": 823.1
+        }
+      }
+    },
+    "dataset": {
+      "version": "v2",
+      "sha256": "722931ae81b4",
+      "cases": 120
+    }
+  },
+  "retrieval_ablation": {
+    "configs": {
+      "full": {
+        "hit_at_2": 1.0,
+        "mrr_at_8": 0.9091,
+        "cases": 33,
+        "avg_ms": 674.0
+      },
+      "rag_fusion": {
+        "hit_at_2": 0.9697,
+        "mrr_at_8": 0.9015,
+        "cases": 33,
+        "avg_ms": 2295.33
+      },
+      "course_baseline": {
+        "hit_at_2": 0.7273,
+        "mrr_at_8": 0.6187,
+        "cases": 33,
+        "avg_ms": 0.7
+      },
+      "no_rewrite": {
+        "hit_at_2": 1.0,
+        "mrr_at_8": 0.9091,
+        "cases": 33,
+        "avg_ms": 809.87
+      },
+      "no_keyword": {
+        "hit_at_2": 1.0,
+        "mrr_at_8": 0.9091,
+        "cases": 33,
+        "avg_ms": 514.92
+      },
+      "no_bm25": {
+        "hit_at_2": 0.9394,
+        "mrr_at_8": 0.8712,
+        "cases": 33,
+        "avg_ms": 322.94
+      },
+      "no_rerank": {
+        "hit_at_2": 0.8182,
+        "mrr_at_8": 0.7473,
+        "cases": 33,
+        "avg_ms": 1.65
+      },
+      "vector_only": {
+        "hit_at_2": 0.7879,
+        "mrr_at_8": 0.7763,
+        "cases": 33,
+        "avg_ms": 0.3
+      }
+    },
+    "cases": 33
+  }
+}

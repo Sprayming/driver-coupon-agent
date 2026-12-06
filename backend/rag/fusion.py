@@ -14,7 +14,7 @@ from api.schemas import KnowledgeHit
 
 logger = logging.getLogger(__name__)
 
-# RRF 常数 k（课程/论文常用 60）。
+# RRF 常数 k（业界/论文常用 60）。
 RRF_K = 60
 
 FUSION_SYSTEM_PROMPT = (

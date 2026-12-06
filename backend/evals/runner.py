@@ -1,14 +1,14 @@
-"""L38：评测回归框架——从 cases.yml 跑端到端评测。
+"""评测回归框架——从 cases.yml 跑端到端评测。
 
-和小哲电商 evals/runner.py 对齐：
+和 evals/runner.py 对齐：
 - 加载评测用例（cases.yml）
 - 调用 agent.chat() 跑每个用例
 - 对比预期结果（intent / citations / next_action）
 - 输出通过率 + 失败分类
 
-本课次演化：
-- L38 eval-runner：cases.yml 回归评测
-- L41 final-rehearsal：终态评测框架
+演化历史：
+- eval-runner：cases.yml 回归评测
+- final-rehearsal：终态评测框架
 
 被谁调用：scripts/run_evals.py 或 pytest 测试
 """
@@ -78,13 +78,11 @@ def _response_next_action(response: Any) -> str | None:
     return "answer_user"
 
 
-def load_eval_cases(cases_path: str | None = None) -> list[EvalCase]:
-    """从 cases.yml 加载评测用例。
+# 失败样本池审核通过后写入这里，自动并入回归；不存在时不影响静态用例。
+DEFAULT_ONLINE_CASES_PATH = os.path.join(os.path.dirname(__file__), "online_cases.yml")
 
-    被谁调用：run_evals()
-    """
-    if cases_path is None:
-        cases_path = DEFAULT_CASES_PATH
+
+def _cases_from_file(cases_path: str) -> list[EvalCase]:
     if not os.path.exists(cases_path):
         return []
     with open(cases_path, "r", encoding="utf-8") as f:
@@ -99,6 +97,28 @@ def load_eval_cases(cases_path: str | None = None) -> list[EvalCase]:
             expected_citations=item.get("expected_citations", []),
             runtime_context=item.get("runtime_context", {}),
         ))
+    return cases
+
+
+def load_eval_cases(cases_path: str | None = None) -> list[EvalCase]:
+    """加载静态用例 + 失败样本池提升的在线用例（同 case_id 静态优先）。
+
+    被谁调用：run_evals()
+    """
+    paths = [cases_path or DEFAULT_CASES_PATH, DEFAULT_ONLINE_CASES_PATH]
+    seen_paths: set[str] = set()
+    cases: list[EvalCase] = []
+    seen_ids: set[str] = set()
+    for path in paths:
+        absolute = os.path.abspath(path)
+        if absolute in seen_paths:
+            continue
+        seen_paths.add(absolute)
+        for case in _cases_from_file(path):
+            if case.case_id in seen_ids:
+                continue
+            seen_ids.add(case.case_id)
+            cases.append(case)
     return cases
 
 

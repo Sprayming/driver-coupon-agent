@@ -11,10 +11,11 @@ from evals.intent_bakeoff import check_gate, load_dataset, main
 def test_dataset_has_version_and_hash():
     version, digest, cases = load_dataset()
 
-    assert version == "v1"
+    # v2 在 v1 的 56 条基础上扩充了 64 条口语/边界样本。
+    assert version == "v2"
     assert len(digest) == 12
-    assert len(cases) == 56
-    assert len({case.case_id for case in cases}) == 56
+    assert len(cases) == 120
+    assert len({case.case_id for case in cases}) == 120
 
 
 def test_gate_passes_when_thresholds_met():
@@ -77,10 +78,11 @@ def test_cli_writes_dataset_metadata(tmp_path, monkeypatch):
     assert main() == 0
 
     payload = json.loads(output.read_text(encoding="utf-8"))
-    assert payload["dataset"]["version"] == "v1"
-    assert payload["dataset"]["sha256"]
-    assert payload["dataset"]["cases_count"] == 56
-    assert payload["dataset_version"] == "v1"
+    version, digest, cases = load_dataset()
+    assert payload["dataset"]["version"] == version
+    assert payload["dataset"]["sha256"] == digest
+    assert payload["dataset"]["cases_count"] == len(cases)
+    assert payload["dataset_version"] == version
 
 
 def test_cli_gate_returns_nonzero_below_threshold(tmp_path, monkeypatch):

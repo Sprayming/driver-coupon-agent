@@ -1,6 +1,6 @@
-r"""L17 司机域：实时业务事实识别。
+r"""司机域：实时业务事实识别。
 
-和 rag/planning.py（L15 检索前计划）是不同职责：
+和 rag/planning.py（检索前计划）是不同职责：
 - rag.planning → 产出 RetrievalPlan，决定 RAG 链走哪些主题
 - tools.planning → 产出 BusinessFactNeed，决定要不要分叉到实时链
 
@@ -43,7 +43,7 @@ _TIME_ORDER_TERMS = [
     "今天做了多少", "这个月跑了", "这周几单",
 ]
 
-# L19：强实时完成度信号。只有"活动"两个字命中时可能是规则问题（如"活动规则是什么"），
+# 强实时完成度信号。只有"活动"两个字命中时可能是规则问题（如"活动规则是什么"），
 # 交给 RAG；命中这些词说明司机在问自己的进度，缺 activity_id 也该进实时链做澄清。
 _STRONG_COMPLETION_TERMS = [
     "达标", "还差", "差多少", "进度", "完成度", "目标",
@@ -148,7 +148,8 @@ def detect_business_fact_need(request: ChatRequest) -> BusinessFactNeed:
                 time_range=time_range or "今日",
                 reason="纯单量查询，无活动编号，按时间维度查运力系统。",
             )
-        # L19：司机在问自己的达标/进度但没给活动编号 → 仍然进实时链，
+        # ：司机在问自己的达标/进度但没给活动编号 → 仍然进实时链，
+
         # 由澄清规划器追问 activity_id，而不是悄悄降级成 RAG 规则回答。
         if any(term in message for term in _STRONG_COMPLETION_TERMS):
             return BusinessFactNeed(

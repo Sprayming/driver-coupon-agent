@@ -1,7 +1,7 @@
-﻿"""L20：Observation 压缩层。把内部 ToolObservation（含完整业务数据）
+"""Observation 压缩层。把内部 ToolObservation（含完整业务数据）
 压缩成可进入模型回答上下文的安全 Observation。
 
-设计原则（对齐小哲电商 L20 + 实际业务安全实践）：
+设计原则（对齐实际业务安全实践）：
 - ToolObservation.data 是内部原始结果。
 - Observation 只保留 summary + 关键 facts + omitted_fields + next_action。
 - summary 必须基于安全 facts 重新构建，绝不能透传 tool_observation.summary
@@ -236,7 +236,7 @@ def build_observation(tool_observation: ToolObservation) -> Observation:
     # ── 未识别工具：保守返回安全占位，不暴露 data ──
     return Observation(
         tool_name=tool_name, status="success",
-        summary="工具返回了业务数据，但当前课程版本未实现该工具的压缩策略。",
+        summary="工具返回了业务数据，但当前版本未实现该工具的压缩策略。",
         facts={}, omitted_fields=list(data.keys()),
         next_action="answer_user",
     )

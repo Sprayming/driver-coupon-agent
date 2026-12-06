@@ -1,9 +1,9 @@
-"""L24 MCP 客户端传输层：JSON-RPC 2.0 over stdio / HTTP / 进程内。
+"""MCP 客户端传输层：JSON-RPC 2.0 over stdio / HTTP / 进程内。
 
 三个传输实现共用同一套请求格式，Agent 侧不需要关心 Server 用什么语言实现：
   - StdioTransport: 拉起子进程，按行分隔的 JSON-RPC 帧走 stdin/stdout
   - HttpTransport:  POST JSON-RPC，兼容 application/json 和 text/event-stream(SSE)
-  - LocalTransport: 进程内工具直接暴露成 MCP Server，课程演示和本地回退用
+  - LocalTransport: 进程内工具直接暴露成 MCP Server，演示和本地回退用
 """
 
 from __future__ import annotations
@@ -181,7 +181,7 @@ class HttpTransport:
 class LocalTransport:
     """进程内传输：把 module 里的 TOOL_SPECS 暴露成 MCP Server。
 
-    课程演示和本地回退用。协议格式和远程 Server 完全一致，
+    演示和本地回退用。协议格式和远程 Server 完全一致，
     所以 Agent 侧代码不用区分「本地工具」和「远程工具」。
     """
 

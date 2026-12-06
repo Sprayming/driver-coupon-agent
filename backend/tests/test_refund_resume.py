@@ -1,4 +1,4 @@
-﻿"""退款审批图的 checkpoint / interrupt / 幂等恢复验证（L31）。
+"""退款审批图的 checkpoint / interrupt / 幂等恢复验证。
 
 覆盖四件事：
 1. 需要审批时图真的挂起（checkpoint 里有 next，不是跑完返回）；

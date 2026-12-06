@@ -10,24 +10,26 @@ interface SampleRow {
 }
 
 // 扁平列表：编号 + 链路标签 + kind 徽章（方便在调试台一眼看出这条预期走哪条分支）。
-// 所有带参数的问题对齐 driver_service_mock（8082）真实数据，确保点了就能拿到 found=True。
+// 所有带参数的问题对齐 ride-data-platform MySQL 真实数据，确保点了就能拿到 found=True。
+// 默认司机（前端 selectedUserId=650911324998175，刘国强·滨州）真实券号：CP-2026-10-08-7118566
+// Mock 服务（8082）当前未提供：活动完成度 / 活动资格 / 退款流水（返回 503），
+// 相关问题已改走 hybrid 或 rag 链路，tool 分支里不再出现。
 const SAMPLE_ROWS: SampleRow[] = [
-  // ── ① tool-calling 纯实时业务 ──
+  // ── ① tool-calling 纯实时业务（后端 8082 端点均有 MySQL 数据支撑） ──
   { q: "我今天跑了多少单",                         tag: "tool",   kind: "driver_order" },
-  { q: "我在 ACT-12345 达标了吗",                  tag: "tool",   kind: "driver_activity" },
-  { q: "我能不能参加 ACT-12345",                   tag: "tool",   kind: "driver_qualification" },
-  { q: "我的退款到账了吗",                          tag: "tool",   kind: "driver_refund" },
-  { q: "帮我查一下订单 88321 的退款进度",             tag: "tool",   kind: "driver_refund" },
-  { q: "我最近三笔退款的状态",                       tag: "tool",   kind: "driver_refund" },
-  { q: "我的账户里还有几张未使用的卡券",                tag: "tool",   kind: "driver_coupon" },
-  { q: "卡券 CP-20260920-007 的核销记录",           tag: "tool",   kind: "driver_verification" },
+  { q: "我本月跑了多少单，收入怎么样",                 tag: "tool",   kind: "driver_order" },
   { q: "本月我的收入里卡券占了多少",                   tag: "tool",   kind: "driver_income" },
+  { q: "我的账户里还有几张未使用的卡券",                tag: "tool",   kind: "driver_coupon" },
+  { q: "卡券 CP-2026-10-08-7118566 的核销记录",      tag: "tool",   kind: "driver_verification" },
+  { q: "查一下我这张 CP-2026-10-08-7118566 卡券的核销情况", tag: "tool", kind: "driver_verification" },
+  { q: "我这月卡券一共用了几张，帮我列出来",            tag: "tool",   kind: "driver_coupon" },
+  { q: "我这月的卡券收入明细",                        tag: "tool",   kind: "driver_income" },
 
-  // ── ② 工具 + RAG 混合 ──
+  // ── ② 工具 + RAG 混合（事实 + 政策解释） ──
   { q: "我这张卡昨天买的现在想退，还剩多少时间能退",    tag: "hybrid" },
-  { q: "退款被拒了，帮我看看什么原因，该怎么申诉",       tag: "hybrid" },
   { q: "我有张卡快过期了，能续期吗",                   tag: "hybrid" },
-  { q: "这张卡已经核销了，还能退吗，帮我查一下",         tag: "hybrid" },
+  { q: "CP-2026-10-08-7118566 这张卡已经核销了，还能退吗", tag: "hybrid" },
+  { q: "我这月卡券用了不少，卡券政策能讲讲吗",         tag: "hybrid" },
 
   // ── ③ 纯 RAG 对照组 ──
   { q: "这卡买完还没使，能退不",                       tag: "rag" },

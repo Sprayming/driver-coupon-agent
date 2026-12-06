@@ -1,6 +1,6 @@
-"""L32-L34：会话上下文构建器。
+"""会话上下文构建器。
 
-和小哲电商 context/builder.py 对齐，但司机域用 coupon_id / activity_id / order_id：
+和 context/builder.py 对齐，但司机域用 coupon_id / activity_id / order_id：
 
 核心函数：
 - remember_pending_clarification：上一轮缺参数 → 写入 Session Memory
@@ -8,11 +8,11 @@
 - find_context_coupon：从三个来源选当前卡券号（显式 > Runtime Context > Session Memory）
 - update_memory：把验证过的实体写回 Session Memory
 
-本课次演化：
-- L32 session-memory：pending_clarification 读写闭环
-- L33 runtime-context：从 Runtime Context 拿候选列表
-- L34 context-builder：上下文组装 + 历史压缩
-- L35 context-compression：历史消息压缩
+演化历史：
+- session-memory：pending_clarification 读写闭环
+- runtime-context：从 Runtime Context 拿候选列表
+- context-builder：上下文组装 + 历史压缩
+- context-compression：历史消息压缩
 
 被谁调用：agents/customer_service_agent.py chat() 主流程
 """
@@ -31,7 +31,7 @@ from tools.runtime_context import mask_sensitive_text
 # 澄清状态过期窗口：超过 N 轮没补参数就算失效
 PENDING_CLARIFICATION_TURN_WINDOW = 3
 
-# L34/L35：历史只保留最近窗口 + 与当前卡券相关的轮次，超出 token 预算的直接丢弃。
+# 历史只保留最近窗口 + 与当前卡券相关的轮次，超出 token 预算的直接丢弃。
 RECENT_WINDOW_SIZE = 4
 MAX_HISTORY_TOKENS = 80
 
@@ -92,7 +92,7 @@ def consume_pending_clarification(
     Returns:
         (resolved_dict, transition_dict)
         - 没有 pending 时 transition 为 None（保持原语义，调用方无需处理）
-        - 其余情况的 transition 带 reason，供调用方写 Trace（L41 对齐 tool_clarification_expired）
+        - 其余情况的 transition 带 reason，供调用方写 Trace
         resolved_dict 包含 intent / required_fields / supplied_fields
 
     被谁调用：agents/customer_service_agent.py chat() 阶段 2（意图识别之后）
@@ -208,7 +208,7 @@ def build_context(
 ) -> tuple[str | None, dict[str, Any], dict[str, Any]]:
     """按 explicit > Runtime Context > Session Memory 选卡券，并压缩历史消息。
 
-    返回三元组，和 L41 的 `build_context` 同形：
+    返回三元组，和 `build_context` 同形：
     (chosen_coupon_id, context_report, compression_report)
 
     安全口径：
@@ -253,7 +253,7 @@ def build_context(
         source_reports.append(
             {"source": "history_messages", "tainted": not item_safe, "reason": item_reason}
         )
-        # L41 对齐：被污染的历史消息不能原文进模型上下文，整段替换成 ***
+        # 被污染的历史消息不能原文进模型上下文，整段替换成 ***
         model_context.append(
             f"[history/session] {item.role}: {redacted if item_safe else '***'}"
         )

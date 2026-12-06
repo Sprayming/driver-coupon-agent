@@ -4,27 +4,22 @@ import type { ChatRequest, ChatResponse, DemoUser, Message, RuntimeRole } from "
 const DEFAULT_USERS: DemoUser[] = [
   {
     profile: {
-      userId: "driver_001",
-      nickname: "张师傅",
-      driverLevel: "gold",
+      userId: "650911324998175",
+      nickname: "刘国强 · 滨州",
       riskLevel: "low",
     },
   },
   {
     profile: {
-      userId: "driver_002",
-      nickname: "李师傅",
-      driverLevel: "silver",
-      riskLevel: "medium",
+      userId: "650910974085609",
+      nickname: "韦志宁 · 柳州",
+      riskLevel: "low",
     },
   },
-  // Task 19：灰度样本司机——seed 数据里 rel-0002 candidate 的白名单 ID，
-  // 选中后请求走 candidate 索引，TracePanel 可看到灰度身份（channel=whitelist 命中）。
   {
     profile: {
-      userId: "driver-gray-whitelist",
-      nickname: "王灰度",
-      driverLevel: "gold",
+      userId: "650911430130553",
+      nickname: "顾宗峰 · 临沂",
       riskLevel: "low",
     },
   },
@@ -32,7 +27,7 @@ const DEFAULT_USERS: DemoUser[] = [
 
 export function useAgentChat() {
   const [users] = useState<DemoUser[]>(DEFAULT_USERS);
-  const [selectedUserId, setSelectedUserId] = useState("driver_001");
+  const [selectedUserId, setSelectedUserId] = useState("650911324998175");
   // Task 19：调试台角色切换（driver/agent/admin）。后端只信请求顶层 runtime_role，
   // agent/admin 可见 internal_playbook 库，driver 被硬隔离（TR-19.2 验证点）。
   const [role, setRole] = useState<RuntimeRole>("driver");
