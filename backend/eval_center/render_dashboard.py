@@ -1,7 +1,7 @@
 """跨项目、按 Agent 分类的零依赖评测看板。
 
 页面结构：
-- 左侧：6 个项目（Agent 项目 / 数据平台 / 评测平台）
+- 左侧：5 个项目（Agent 项目 / 评测平台）
 - 项目页：Agent 卡片 + 选中 Agent 的真实节点图 + 回归 / A/B / Trace
 - A/B 规划矩阵：每个 Agent 是否需要 A/B、比什么、是否已实现
 """
@@ -188,7 +188,7 @@ const STATUS = {
   ok: ["正常","pass"], warn: ["有风险","warn"], fail: ["失败","fail"],
   skipped: ["跳过","na"], not_run: ["未运行","na"], not_reached: ["未触达","na"]
 };
-const KIND = { agent: "Agent 项目", data: "数据平台", platform: "评测平台" };
+const KIND = { agent: "Agent 项目", platform: "评测平台" };
 const EVIDENCE = { trace: ["实测","trace"], check: ["实测","trace"], artifact: ["产物推断","artifact"], static: ["静态","static"] };
 const state = { view: "overview", project: null, agent: null, tab: "regression", node: null };
 
@@ -205,7 +205,7 @@ function agentOf(project, id){ return (project.agents || []).find(a => a.id === 
 
 function renderSidebar(){
   const groups = [["Agent 项目", DATA.projects.filter(p => p.kind === "agent")],
-                  ["平台 / 数据源", DATA.projects.filter(p => p.kind !== "agent")]];
+                  ["评测平台", DATA.projects.filter(p => p.kind !== "agent")]];
   $("#sidebar").innerHTML = groups.map(([title, list]) => `
     <div class="side-title">${title}</div>
     ${list.map(p => `
@@ -262,7 +262,7 @@ function renderProject(){
         <h2>${esc(project.name)}</h2>
         <p class="hint">${esc(project.note)}</p>
         <div class="kv"><span>类型 <b>${KIND[project.kind]}</b></span><span>产物 <b>${esc(project.source)}</b></span></div>
-        <p class="hint" style="margin-top:14px">该项目不是 Agent，没有可拆分的执行节点；在评测中台里作为数据源 / 平台角色展示。</p>
+        <p class="hint" style="margin-top:14px">评测平台本身没有业务执行节点；这里展示它的自检项（套件注册 / 产物新鲜度 / 指标完整性 / 基线与门禁）。</p>
       </div>`;
     return;
   }
