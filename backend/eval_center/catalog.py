@@ -3,11 +3,12 @@
 这里只描述「有哪些项目、每个项目有哪些 Agent、Agent 的真实节点、能力、
 适合哪种评测」，不读取运行结果。动态状态由 collectors.py 填充。
 
-目录以工作区实际存在的 5 个项目为准：
+目录以工作区实际存在的 6 个项目为准：
 - driver-coupon-refund-agent（客服总控 + 退款审批工作流）
 - ride-nl2sql-python（6 个 NL2SQL / 分析 / 报告 Agent）
 - ride-nl2sql-java（NL2SQL 工作流）
 - training-agent（RAG 问答 Agent）
+- ride-data-platform（指标数据中台，评测对象是数据可信度）
 - ai-data-eval-gate（评测平台本身，非 Agent）
 """
 
@@ -296,6 +297,31 @@ PROJECTS = [
         "runnable": False,
         "note": "RAG 知识库问答 Agent；TraceContext 已把 query_rewrite / retrieve / generate 写入 trace_json。",
         "agents": TRAINING_AGENTS,
+    },
+    {
+        "id": "ride-data-platform",
+        "name": "ride-data-platform",
+        "kind": "data",
+        "path": "ride-data-platform",
+        "runnable": False,
+        "note": "指标数据中台（独立仓库）：ODS→DWD→DWS→ADS 分层加工，质量巡检按天分区跑规则。",
+        "agents": [
+            {
+                "id": "data_quality",
+                "name": "数据质量巡检",
+                "role": "数据平台 / 质量门禁",
+                "entry": "agent/quality_watch.py",
+                "capability": "质量规则执行、阻断项、已知基线、分区新鲜度",
+                "nodes": [
+                    _node("rules", "质量规则执行", 0, "step", "meta_dq_result"),
+                    _node("blocking", "阻断项", 1, "branch", "block_failed"),
+                    _node("baseline", "已知基线", 1, "branch", "baseline_failures"),
+                    _node("freshness", "分区新鲜度", 2, "step", "MAX(dt)"),
+                ],
+                "regression_suite": "dashboard/reports/quality_latest.json",
+                "ab": {},
+            }
+        ],
     },
     {
         "id": "ai-data-eval-gate",

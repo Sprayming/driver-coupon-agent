@@ -22,7 +22,22 @@ RIDE_PY = COURSES_ROOT / "ride-nl2sql-python"
 RIDE_JAVA = COURSES_ROOT / "ride-nl2sql-java"
 LINK_AB_REPORT = RIDE_PY / "eval" / "reports" / "link_ab.json"
 TRAINING = COURSES_ROOT / "training-agent"
+DATA_PLATFORM = COURSES_ROOT / "ride-data-platform"
 EVAL_HUB = COURSES_ROOT / "ai-data-eval-gate"
+
+# 质量巡检只覆盖真实 DWD 宽表，与 agent/quality_watch.py 的 REAL_DQ_TABLES 保持一致
+DQ_TABLES = (
+    "dwd_bill_recon",
+    "dwd_capacity_day",
+    "dwd_card_revenue",
+    "dwd_coupon_day",
+    "dwd_coupon_driver",
+    "dwd_driver_assessment",
+    "dwd_fin_completion",
+    "dwd_hourly",
+    "dwd_marketing",
+    "dwd_order_funnel",
+)
 
 # driver 的 trace event_type → 客服总控 Agent 节点
 _EVENT_NODE = {
@@ -961,6 +976,190 @@ def _days_since(value: str) -> int | None:
     return (date.today() - day).days
 
 
+def _data_quality_rules(dt: str) -> list[dict[str, Any]]:
+    """按最新分区直接读取 meta_dq_result，作为回归明细与失败集来源。
+
+    数据中台已切 MySQL，但本地仍留着一份只读的 sqlite 快照；没有它就退回
+    报告里的 alerts / baseline，不伪造规则明细。
+    """
+
+    db = DATA_PLATFORM / "data" / "ride_platform.db"
+    if not dt or not db.exists():
+        return []
+    try:
+        conn = sqlite3.connect(f"file:{db}?mode=ro", uri=True, timeout=2)
+        conn.row_factory = sqlite3.Row
+    except sqlite3.Error:
+        return []
+    try:
+        placeholders = ",".join("?" * len(DQ_TABLES))
+        rows = conn.execute(
+            f"""SELECT table_name, rule_code, severity, passed, metric_value, threshold, detail
+                FROM meta_dq_result
+                WHERE dt = ? AND table_name IN ({placeholders})
+                ORDER BY passed, table_name, rule_code""",
+            (dt, *DQ_TABLES),
+        ).fetchall()
+    except sqlite3.Error:
+        return []
+    finally:
+        conn.close()
+    return [dict(row) for row in rows]
+
+
+def _collect_data_platform() -> dict[str, Any]:
+    project = catalog.get_project("ride-data-platform")
+    spec = project["agents"][0]
+    report = _read_json(DATA_PLATFORM / "dashboard" / "reports" / "quality_latest.json") or {}
+    summary = report.get("summary") or {}
+    rules = int(summary.get("rules") or 0)
+    passed = int(summary.get("passed") or 0)
+    failed = int(summary.get("failed") or 0)
+    block = int(summary.get("block_failed") or 0)
+    baseline_failed = int(summary.get("baseline_failures") or 0)
+    latest_dt = str(report.get("dt") or "")
+    age = _days_since(latest_dt)
+    rule_rows = _data_quality_rules(latest_dt)
+
+    nodes = [
+        {
+            "id": "rules",
+            "name": "质量规则执行",
+            "level": 0,
+            "kind": "step",
+            "desc": "meta_dq_result",
+            "status": "ok" if failed == 0 else ("fail" if block else "warn"),
+            "events": rules,
+            "failures": failed,
+            "duration_ms": 0,
+        },
+        {
+            "id": "blocking",
+            "name": "阻断项",
+            "level": 1,
+            "kind": "branch",
+            "desc": "block_failed",
+            "status": "ok" if block == 0 else "fail",
+            "events": rules,
+            "failures": block,
+            "duration_ms": 0,
+        },
+        {
+            "id": "baseline",
+            "name": "已知基线",
+            "level": 1,
+            "kind": "branch",
+            "desc": "baseline_failures",
+            "status": "ok",
+            "events": baseline_failed,
+            "failures": 0,
+            "duration_ms": 0,
+        },
+        {
+            "id": "freshness",
+            "name": "分区新鲜度",
+            "level": 2,
+            "kind": "step",
+            "desc": "MAX(dt)",
+            "status": "ok" if age is not None and age <= 7 else "warn",
+            "events": 1 if latest_dt else 0,
+            "failures": 0,
+            "duration_ms": 0,
+        },
+    ]
+    if block:
+        status = "fail"
+    elif failed or (age is not None and age > 7):
+        status = "warn"
+    else:
+        status = "ok"
+    status_text = f"{passed}/{rules} 规则通过 · 最新分区 {latest_dt or '—'}"
+    if age is not None and age > 7:
+        status_text += f"（距今 {age} 天）"
+
+    agent = _agent_skeleton(
+        spec,
+        status=status,
+        status_text=status_text,
+        nodes=nodes,
+        metrics={
+            "pass_rate": summary.get("pass_rate"),
+            "rules": rules,
+            "passed": passed,
+            "failed": failed,
+            "block_failed": block,
+            "baseline_failures": baseline_failed,
+            "latest_dt": latest_dt,
+            "days_since_latest": age,
+            "total_tokens": 0,
+            "avg_tokens": 0.0,
+            "total_cost_cny": 0.0,
+            "avg_cost_cny": 0.0,
+            "token_samples": 0,
+            "token_source": "no_model_call",
+            "cost_source": "no_model_call",
+        },
+        regression=[
+            {
+                "case_id": f"{row.get('table_name')}.{row.get('rule_code')}",
+                "passed": bool(row.get("passed")) or row.get("severity") == "info",
+                "failure_type": "ok"
+                if row.get("passed") or row.get("severity") == "info"
+                else (row.get("severity") or "data_quality"),
+                "detail": (
+                    ("已知基线：" if row.get("severity") == "info" else "")
+                    + (row.get("detail") or f"{row.get('metric_value')} / 阈值 {row.get('threshold')}")
+                ),
+                "latency_ms": 0,
+                "tokens": 0,
+                "cost_cny": 0.0,
+                "session_id": "",
+            }
+            for row in rule_rows
+        ]
+        or [
+            {
+                "case_id": item.get("table") or "dq",
+                "passed": False,
+                "failure_type": "data_quality",
+                "detail": f"{item.get('rule', '')}: {item.get('detail', '')}".strip(": "),
+                "latency_ms": 0,
+                "tokens": 0,
+                "cost_cny": 0.0,
+                "session_id": "",
+            }
+            for item in report.get("alerts") or []
+        ],
+        ab_rows=[],
+        trace={
+            "level": "check",
+            "note": "quality_watch 直接执行只读质量规则并计算分区新鲜度",
+            "sessions": [],
+            "events": {},
+        },
+    )
+    agent = _apply_evidence(
+        agent,
+        "check",
+        "quality_watch 规则巡检产物；分区新鲜度按最新 dt 与当天日期计算",
+    )
+    fallbacks = [
+        {
+            "item": f"{item.get('table', '')}.{item.get('rule', '')}".strip("."),
+            "status": "baseline" if item.get("level") == "info" else "failed",
+            "action": item.get("suggestion") or item.get("owner_job") or "人工核查",
+            "source": f"meta_dq_result · {item.get('owner_job', '')}".strip(),
+        }
+        for item in (report.get("alerts") or []) + (report.get("baseline") or [])
+    ]
+    return {
+        **{key: project[key] for key in ("id", "name", "kind", "path", "runnable", "note")},
+        "agents": [agent],
+        "fallbacks": fallbacks,
+        "source": "dashboard/reports/quality_latest.json（quality_watch）",
+    }
+
+
 def _collect_eval_hub() -> dict[str, Any]:
     import yaml
 
@@ -1138,6 +1337,7 @@ def build_projects() -> list[dict[str, Any]]:
         "ride-nl2sql-python": _collect_ride_python,
         "ride-nl2sql-java": _collect_java,
         "training-agent": _collect_training,
+        "ride-data-platform": _collect_data_platform,
         "ai-data-eval-gate": _collect_eval_hub,
     }
     projects = []

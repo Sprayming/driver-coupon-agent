@@ -144,7 +144,8 @@ def test_collectors_mark_evidence_levels():
     assert agents["single_agent"]["evidence"] == "trace"
     # nl2sql_semantic 已给语义工作流补上节点级 steps，不再按通过率推断。
     assert agents["nl2sql_semantic"]["evidence"] == "trace"
-    # 评测中台没有 Agent 节点树，证据来自实际执行的规则自检。
+    # 数据平台 / 评测中台没有 Agent 节点树，证据来自实际执行的规则自检。
+    assert agents["data_quality"]["evidence"] == "check"
     assert agents["selfcheck"]["evidence"] == "check"
     for agent in agents.values():
         assert agent["evidence"] in {"trace", "check", "artifact", "static"}
