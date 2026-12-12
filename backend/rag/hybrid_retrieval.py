@@ -27,7 +27,7 @@ from rag.vector_store import (
     get_vector_store,
     keyword_retrieve,
     merge_candidates,
-    merge_hybrid_hits,
+    merge_hybrid_hits_rrf,
     retrieve_by_vector,
 )
 
@@ -151,7 +151,7 @@ def retrieve_knowledge(
         # 原查询的融合结果也算一个列表一起进 RRF：子查询会把语义重心拆散，
         # 不保留原始召回的话，只在原查询里排第 1 的片段会被「多列表中等排名」的碎片挤掉。
         sub_ranked: list[list[KnowledgeHit]] = [
-            merge_hybrid_hits(plan, vector_candidates, keyword_hits, bm25_hits)
+            merge_hybrid_hits_rrf(plan, vector_candidates, keyword_hits, bm25_hits)
         ]
         for sub_query in fusion_sub_queries:
             sub_vector = retrieve_by_vector(
@@ -166,11 +166,11 @@ def retrieve_knowledge(
             # 关键词通道依赖 plan.keyword_terms（不随子查询变化），复用循环外结果，
             # 否则同一批片段会在每个列表重复出现，被 RRF 累加多倍权重。
             sub_ranked.append(
-                merge_hybrid_hits(plan, sub_vector, keyword_hits, _bm25_for(sub_query))
+                merge_hybrid_hits_rrf(plan, sub_vector, keyword_hits, _bm25_for(sub_query))
             )
         candidates = rrf_fuse(sub_ranked)
     else:
-        candidates = merge_hybrid_hits(plan, vector_candidates, keyword_hits, bm25_hits)
+        candidates = merge_hybrid_hits_rrf(plan, vector_candidates, keyword_hits, bm25_hits)
 
     rerank_outcome = rerank_candidates(rewritten_query, candidates)
     return HybridRetrievalResult(

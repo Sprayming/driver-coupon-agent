@@ -37,7 +37,7 @@ from config.settings import (
 from rag.quality import is_low_confidence, get_quality_summary, peek_quality_summary
 # ：意图分类抽到 rag/intent（质量评测也要用，避免循环导入）；查询改写是本课核心。
 
-from rag.intent import classify_intent
+from rag.intent_semantic import classify_intent_with_provider
 from rag.query_rewrite import rewrite_retrieval_query
 # ：检索前计划，复用意图和改写结果，产出场景路由 + 主题范围 + 关键词通道用词。
 
@@ -356,12 +356,15 @@ class CustomerServiceAgent:
         # 2. ：先用归一化后的文本做纯规则意图分类（改写依赖意图，必须在检索之前）。
 
         normalized_message = normalize_query(request.user_message)
-        intent_result = classify_intent(normalized_message)
+        # 主链路启用 hybrid：规则先判，低置信才升级语义兜底，超时/失败自动回退规则。
+        intent_result, intent_escalated = classify_intent_with_provider(normalized_message)
         # : 记录意图识别 Trace
 
         trace_store.add(request.session_id, "intent", {
             "user_message": request.user_message,
             "classified_intent": intent_result.intent,
+            "provider": settings.INTENT_PROVIDER,
+            "escalated": intent_escalated,
         })
 
         # 2.0.1  对齐（响应侧）：路由侧判出 security_request 后，由这里统一拒答。

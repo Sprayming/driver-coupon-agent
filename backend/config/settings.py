@@ -146,7 +146,8 @@ KNOWLEDGE_LIFECYCLE_ENABLED = env_flag_enabled("AGENT_KNOWLEDGE_LIFECYCLE_ENABLE
 # RBAC_ENABLED：多知识库角色过滤 + audience 硬隔离（FR-8/9）。
 RBAC_ENABLED = env_flag_enabled("AGENT_RBAC_ENABLED", default=False)
 # BM25_ENABLED：政策编号/商品名硬关键词 BM25 专路（FR-11）。
-BM25_ENABLED = env_flag_enabled("AGENT_BM25_ENABLED", default=False)
+# 三路召回默认开启；需要回退两路对比时设 AGENT_BM25_ENABLED=false。
+BM25_ENABLED = env_flag_enabled("AGENT_BM25_ENABLED", default=True)
 # RAG_FUSION_ENABLED：多子查询 + RRF 融合扩召回（FR-12）。
 RAG_FUSION_ENABLED = env_flag_enabled("AGENT_RAG_FUSION_ENABLED", default=False)
 # Task 16 GATE_ENABLED：发布质量门禁开关。默认 False（保持 Task 6 placeholder 行为）。

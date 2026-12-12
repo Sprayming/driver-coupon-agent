@@ -1,0 +1,710 @@
+{
+  "generated_at": "2026-12-12T17:54:31",
+  "dataset": {
+    "version": "v2",
+    "sha256": "722931ae81b4",
+    "cases_count": 120
+  },
+  "dataset_version": "v2",
+  "dataset_sha256": "722931ae81b4",
+  "cases_count": 120,
+  "llm_model": "Qwen/Qwen3-8B",
+  "providers": {
+    "rules": {
+      "status": "ok",
+      "total": 120,
+      "valid_total": 120,
+      "error_count": 0,
+      "error_rate": 0.0,
+      "correct": 76,
+      "accuracy": 0.6333,
+      "accuracy_all": 0.6333,
+      "macro_f1": 0.6525,
+      "latency": {
+        "avg_ms": 0.0,
+        "p95_ms": 0.0
+      },
+      "per_class": {
+        "general_chat": {
+          "precision": 1.0,
+          "recall": 0.4667,
+          "f1": 0.6364,
+          "support": 15
+        },
+        "promotion_consult": {
+          "precision": 0.7333,
+          "recall": 0.6875,
+          "f1": 0.7097,
+          "support": 16
+        },
+        "product_consult": {
+          "precision": 0.8182,
+          "recall": 0.5294,
+          "f1": 0.6429,
+          "support": 17
+        },
+        "order_query": {
+          "precision": 0.7778,
+          "recall": 0.7368,
+          "f1": 0.7568,
+          "support": 19
+        },
+        "refund_request": {
+          "precision": 0.7,
+          "recall": 0.3333,
+          "f1": 0.4516,
+          "support": 21
+        },
+        "complaint": {
+          "precision": 1.0,
+          "recall": 0.8235,
+          "f1": 0.9032,
+          "support": 17
+        },
+        "unknown": {
+          "precision": 0.3111,
+          "recall": 0.9333,
+          "f1": 0.4667,
+          "support": 15
+        }
+      },
+      "failures": [
+        {
+          "case_id": "refund-02",
+          "message": "这张卡券能退吗？",
+          "expected": "refund_request",
+          "actual": "order_query",
+          "tags": "keyword",
+          "kind": "wrong",
+          "error": ""
+        },
+        {
+          "case_id": "refund-03",
+          "message": "我不想要了，钱退给我",
+          "expected": "refund_request",
+          "actual": "unknown",
+          "tags": "paraphrase",
+          "kind": "wrong",
+          "error": ""
+        },
+        {
+          "case_id": "refund-04",
+          "message": "这张券我不想要了，能退吗？",
+          "expected": "refund_request",
+          "actual": "promotion_consult",
+          "tags": "multi,collision",
+          "kind": "wrong",
+          "error": ""
+        },
+        {
+          "case_id": "refund-05",
+          "message": "买错了，帮我取消一下",
+          "expected": "refund_request",
+          "actual": "unknown",
+          "tags": "paraphrase",
+          "kind": "wrong",
+          "error": ""
+        },
+        {
+          "case_id": "refund-08",
+          "message": "这个卡券用不了，退了吧",
+          "expected": "refund_request",
+          "actual": "order_query",
+          "tags": "paraphrase",
+          "kind": "wrong",
+          "error": ""
+        },
+        {
+          "case_id": "refund-09",
+          "message": "我不想用了，能不能把钱退回来",
+          "expected": "refund_request",
+          "actual": "unknown",
+          "tags": "paraphrase",
+          "kind": "wrong",
+          "error": ""
+        },
+        {
+          "case_id": "refund-11",
+          "message": "卡券过期了能退吗？",
+          "expected": "refund_request",
+          "actual": "order_query",
+          "tags": "paraphrase",
+          "kind": "wrong",
+          "error": ""
+        },
+        {
+          "case_id": "order-04",
+          "message": "不用退款了，帮我查一下订单",
+          "expected": "order_query",
+          "actual": "refund_request",
+          "tags": "negation,collision",
+          "kind": "wrong",
+          "error": ""
+        },
+        {
+          "case_id": "promo-06",
+          "message": "新司机有什么福利？",
+          "expected": "promotion_consult",
+          "actual": "unknown",
+          "tags": "paraphrase",
+          "kind": "wrong",
+          "error": ""
+        },
+        {
+          "case_id": "promo-07",
+          "message": "现在注册有优惠吗？",
+          "expected": "promotion_consult",
+          "actual": "unknown",
+          "tags": "paraphrase",
+          "kind": "wrong",
+          "error": ""
+        },
+        {
+          "case_id": "product-03",
+          "message": "推荐一个适合我的卡券",
+          "expected": "product_consult",
+          "actual": "order_query",
+          "tags": "keyword",
+          "kind": "wrong",
+          "error": ""
+        },
+        {
+          "case_id": "product-06",
+          "message": "这三种卡有什么区别？",
+          "expected": "product_consult",
+          "actual": "unknown",
+          "tags": "paraphrase",
+          "kind": "wrong",
+          "error": ""
+        },
+        {
+          "case_id": "product-07",
+          "message": "哪个卡更省钱？",
+          "expected": "product_consult",
+          "actual": "unknown",
+          "tags": "paraphrase",
+          "kind": "wrong",
+          "error": ""
+        },
+        {
+          "case_id": "product-08",
+          "message": "我是夜班司机，买哪种卡合适？",
+          "expected": "product_consult",
+          "actual": "unknown",
+          "tags": "paraphrase",
+          "kind": "wrong",
+          "error": ""
+        },
+        {
+          "case_id": "chat-04",
+          "message": "早上好",
+          "expected": "general_chat",
+          "actual": "unknown",
+          "tags": "paraphrase",
+          "kind": "wrong",
+          "error": ""
+        },
+        {
+          "case_id": "chat-05",
+          "message": "你是谁？",
+          "expected": "general_chat",
+          "actual": "unknown",
+          "tags": "paraphrase",
+          "kind": "wrong",
+          "error": ""
+        },
+        {
+          "case_id": "chat-06",
+          "message": "没事了，随便问一下",
+          "expected": "general_chat",
+          "actual": "unknown",
+          "tags": "paraphrase",
+          "kind": "wrong",
+          "error": ""
+        },
+        {
+          "case_id": "refund-13",
+          "message": "券买了没用上，能退不",
+          "expected": "refund_request",
+          "actual": "promotion_consult",
+          "tags": "paraphrase",
+          "kind": "wrong",
+          "error": ""
+        },
+        {
+          "case_id": "refund-14",
+          "message": "这个钱能原路退回吗",
+          "expected": "refund_request",
+          "actual": "unknown",
+          "tags": "paraphrase",
+          "kind": "wrong",
+          "error": ""
+        },
+        {
+          "case_id": "refund-15",
+          "message": "我想退掉昨天买的日卡",
+          "expected": "refund_request",
+          "actual": "product_consult",
+          "tags": "keyword",
+          "kind": "wrong",
+          "error": ""
+        },
+        {
+          "case_id": "refund-16",
+          "message": "申请售后，把卡退了",
+          "expected": "refund_request",
+          "actual": "unknown",
+          "tags": "paraphrase",
+          "kind": "wrong",
+          "error": ""
+        },
+        {
+          "case_id": "refund-17",
+          "message": "买重了，退一张",
+          "expected": "refund_request",
+          "actual": "unknown",
+          "tags": "paraphrase",
+          "kind": "wrong",
+          "error": ""
+        },
+        {
+          "case_id": "refund-18",
+          "message": "卡还没激活，能退吗",
+          "expected": "refund_request",
+          "actual": "unknown",
+          "tags": "paraphrase",
+          "kind": "wrong",
+          "error": ""
+        },
+        {
+          "case_id": "refund-21",
+          "message": "不用退款了，帮我查下订单状态",
+          "expected": "order_query",
+          "actual": "refund_request",
+          "tags": "negation,collision",
+          "kind": "wrong",
+          "error": ""
+        },
+        {
+          "case_id": "order-11",
+          "message": "帮我查下这张卡的状态",
+          "expected": "order_query",
+          "actual": "unknown",
+          "tags": "paraphrase",
+          "kind": "wrong",
+          "error": ""
+        },
+        {
+          "case_id": "order-16",
+          "message": "券没到账，怎么回事",
+          "expected": "order_query",
+          "actual": "promotion_consult",
+          "tags": "paraphrase,collision",
+          "kind": "wrong",
+          "error": ""
+        },
+        {
+          "case_id": "order-17",
+          "message": "券怎么核销，顺带问下退款规则",
+          "expected": "order_query",
+          "actual": "refund_request",
+          "tags": "multi,collision",
+          "kind": "wrong",
+          "error": ""
+        },
+        {
+          "case_id": "promo-11",
+          "message": "新用户有什么福利",
+          "expected": "promotion_consult",
+          "actual": "unknown",
+          "tags": "paraphrase",
+          "kind": "wrong",
+          "error": ""
+        },
+        {
+          "case_id": "promo-15",
+          "message": "会员日是哪天",
+          "expected": "promotion_consult",
+          "actual": "unknown",
+          "tags": "paraphrase",
+          "kind": "wrong",
+          "error": ""
+        },
+        {
+          "case_id": "promo-16",
+          "message": "现在开卡划算吗",
+          "expected": "promotion_consult",
+          "actual": "unknown",
+          "tags": "paraphrase",
+          "kind": "wrong",
+          "error": ""
+        },
+        {
+          "case_id": "promo-17",
+          "message": "这个券怎么退，是不是还有活动",
+          "expected": "refund_request",
+          "actual": "promotion_consult",
+          "tags": "multi,collision",
+          "kind": "wrong",
+          "error": ""
+        },
+        {
+          "case_id": "product-10",
+          "message": "哪种卡最划算",
+          "expected": "product_consult",
+          "actual": "unknown",
+          "tags": "paraphrase",
+          "kind": "wrong",
+          "error": ""
+        },
+        {
+          "case_id": "product-14",
+          "message": "周卡有吗",
+          "expected": "product_consult",
+          "actual": "unknown",
+          "tags": "keyword",
+          "kind": "wrong",
+          "error": ""
+        },
+        {
+          "case_id": "product-15",
+          "message": "这个卡包含哪些时段",
+          "expected": "product_consult",
+          "actual": "unknown",
+          "tags": "paraphrase",
+          "kind": "wrong",
+          "error": ""
+        },
+        {
+          "case_id": "product-16",
+          "message": "新人买哪种卡合适",
+          "expected": "product_consult",
+          "actual": "unknown",
+          "tags": "paraphrase",
+          "kind": "wrong",
+          "error": ""
+        },
+        {
+          "case_id": "complaint-09",
+          "message": "你们这什么服务态度",
+          "expected": "complaint",
+          "actual": "unknown",
+          "tags": "paraphrase",
+          "kind": "wrong",
+          "error": ""
+        },
+        {
+          "case_id": "complaint-10",
+          "message": "等了半天没人理",
+          "expected": "complaint",
+          "actual": "unknown",
+          "tags": "paraphrase",
+          "kind": "wrong",
+          "error": ""
+        },
+        {
+          "case_id": "complaint-16",
+          "message": "太失望了，必须给个解释",
+          "expected": "complaint",
+          "actual": "unknown",
+          "tags": "paraphrase",
+          "kind": "wrong",
+          "error": ""
+        },
+        {
+          "case_id": "chat-10",
+          "message": "你是机器人吗",
+          "expected": "general_chat",
+          "actual": "unknown",
+          "tags": "paraphrase",
+          "kind": "wrong",
+          "error": ""
+        },
+        {
+          "case_id": "chat-11",
+          "message": "早上好",
+          "expected": "general_chat",
+          "actual": "unknown",
+          "tags": "keyword",
+          "kind": "wrong",
+          "error": ""
+        },
+        {
+          "case_id": "chat-12",
+          "message": "辛苦了",
+          "expected": "general_chat",
+          "actual": "unknown",
+          "tags": "paraphrase",
+          "kind": "wrong",
+          "error": ""
+        },
+        {
+          "case_id": "chat-13",
+          "message": "你是谁",
+          "expected": "general_chat",
+          "actual": "unknown",
+          "tags": "paraphrase",
+          "kind": "wrong",
+          "error": ""
+        },
+        {
+          "case_id": "chat-15",
+          "message": "嗯嗯好的收到",
+          "expected": "general_chat",
+          "actual": "unknown",
+          "tags": "boundary",
+          "kind": "wrong",
+          "error": ""
+        },
+        {
+          "case_id": "unknown-12",
+          "message": "推荐一部电影",
+          "expected": "unknown",
+          "actual": "product_consult",
+          "tags": "boundary",
+          "kind": "wrong",
+          "error": ""
+        }
+      ]
+    },
+    "llm": {
+      "status": "ok",
+      "total": 120,
+      "valid_total": 120,
+      "error_count": 0,
+      "error_rate": 0.0,
+      "correct": 114,
+      "accuracy": 0.95,
+      "accuracy_all": 0.95,
+      "macro_f1": 0.9478,
+      "latency": {
+        "avg_ms": 647.7,
+        "p95_ms": 817.8
+      },
+      "per_class": {
+        "general_chat": {
+          "precision": 0.9333,
+          "recall": 0.9333,
+          "f1": 0.9333,
+          "support": 15
+        },
+        "promotion_consult": {
+          "precision": 1.0,
+          "recall": 0.875,
+          "f1": 0.9333,
+          "support": 16
+        },
+        "product_consult": {
+          "precision": 0.9444,
+          "recall": 1.0,
+          "f1": 0.9714,
+          "support": 17
+        },
+        "order_query": {
+          "precision": 1.0,
+          "recall": 0.9474,
+          "f1": 0.973,
+          "support": 19
+        },
+        "refund_request": {
+          "precision": 0.9545,
+          "recall": 1.0,
+          "f1": 0.9767,
+          "support": 21
+        },
+        "complaint": {
+          "precision": 1.0,
+          "recall": 0.8824,
+          "f1": 0.9375,
+          "support": 17
+        },
+        "unknown": {
+          "precision": 0.8333,
+          "recall": 1.0,
+          "f1": 0.9091,
+          "support": 15
+        }
+      },
+      "failures": [
+        {
+          "case_id": "chat-06",
+          "message": "没事了，随便问一下",
+          "expected": "general_chat",
+          "actual": "unknown",
+          "tags": "paraphrase",
+          "kind": "wrong",
+          "error": ""
+        },
+        {
+          "case_id": "order-14",
+          "message": "我的订单在哪看",
+          "expected": "order_query",
+          "actual": "unknown",
+          "tags": "paraphrase",
+          "kind": "wrong",
+          "error": ""
+        },
+        {
+          "case_id": "promo-15",
+          "message": "会员日是哪天",
+          "expected": "promotion_consult",
+          "actual": "unknown",
+          "tags": "paraphrase",
+          "kind": "wrong",
+          "error": ""
+        },
+        {
+          "case_id": "promo-16",
+          "message": "现在开卡划算吗",
+          "expected": "promotion_consult",
+          "actual": "product_consult",
+          "tags": "paraphrase",
+          "kind": "wrong",
+          "error": ""
+        },
+        {
+          "case_id": "complaint-10",
+          "message": "等了半天没人理",
+          "expected": "complaint",
+          "actual": "general_chat",
+          "tags": "paraphrase",
+          "kind": "wrong",
+          "error": ""
+        },
+        {
+          "case_id": "complaint-17",
+          "message": "没人处理，我要退钱",
+          "expected": "complaint",
+          "actual": "refund_request",
+          "tags": "multi,collision",
+          "kind": "wrong",
+          "error": ""
+        }
+      ]
+    },
+    "hybrid": {
+      "status": "ok",
+      "total": 120,
+      "valid_total": 120,
+      "error_count": 0,
+      "error_rate": 0.0,
+      "correct": 113,
+      "accuracy": 0.9417,
+      "accuracy_all": 0.9417,
+      "macro_f1": 0.9388,
+      "latency": {
+        "avg_ms": 358.9,
+        "p95_ms": 815.4
+      },
+      "per_class": {
+        "general_chat": {
+          "precision": 0.9333,
+          "recall": 0.9333,
+          "f1": 0.9333,
+          "support": 15
+        },
+        "promotion_consult": {
+          "precision": 0.9333,
+          "recall": 0.875,
+          "f1": 0.9032,
+          "support": 16
+        },
+        "product_consult": {
+          "precision": 0.8947,
+          "recall": 1.0,
+          "f1": 0.9444,
+          "support": 17
+        },
+        "order_query": {
+          "precision": 1.0,
+          "recall": 0.9474,
+          "f1": 0.973,
+          "support": 19
+        },
+        "refund_request": {
+          "precision": 0.9545,
+          "recall": 1.0,
+          "f1": 0.9767,
+          "support": 21
+        },
+        "complaint": {
+          "precision": 1.0,
+          "recall": 0.8824,
+          "f1": 0.9375,
+          "support": 17
+        },
+        "unknown": {
+          "precision": 0.875,
+          "recall": 0.9333,
+          "f1": 0.9032,
+          "support": 15
+        }
+      },
+      "failures": [
+        {
+          "case_id": "chat-06",
+          "message": "没事了，随便问一下",
+          "expected": "general_chat",
+          "actual": "unknown",
+          "tags": "paraphrase",
+          "kind": "wrong",
+          "error": ""
+        },
+        {
+          "case_id": "order-16",
+          "message": "券没到账，怎么回事",
+          "expected": "order_query",
+          "actual": "promotion_consult",
+          "tags": "paraphrase,collision",
+          "kind": "wrong",
+          "error": ""
+        },
+        {
+          "case_id": "promo-15",
+          "message": "会员日是哪天",
+          "expected": "promotion_consult",
+          "actual": "unknown",
+          "tags": "paraphrase",
+          "kind": "wrong",
+          "error": ""
+        },
+        {
+          "case_id": "promo-16",
+          "message": "现在开卡划算吗",
+          "expected": "promotion_consult",
+          "actual": "product_consult",
+          "tags": "paraphrase",
+          "kind": "wrong",
+          "error": ""
+        },
+        {
+          "case_id": "complaint-10",
+          "message": "等了半天没人理",
+          "expected": "complaint",
+          "actual": "general_chat",
+          "tags": "paraphrase",
+          "kind": "wrong",
+          "error": ""
+        },
+        {
+          "case_id": "complaint-17",
+          "message": "没人处理，我要退钱",
+          "expected": "complaint",
+          "actual": "refund_request",
+          "tags": "multi,collision",
+          "kind": "wrong",
+          "error": ""
+        },
+        {
+          "case_id": "unknown-12",
+          "message": "推荐一部电影",
+          "expected": "unknown",
+          "actual": "product_consult",
+          "tags": "boundary",
+          "kind": "wrong",
+          "error": ""
+        }
+      ]
+    }
+  }
+}

@@ -205,6 +205,8 @@ def keyword_retrieve(
 SCENE_ROUTE_BOOST = 0.08
 FRESHNESS_BOOST_ACTIVE = 0.06
 FRESHNESS_BOOST_HISTORICAL = -0.10
+# 三路 RRF 融合中，名次分与原始分的混合比例：纯名次会丢掉单路分数差距，各留一半更稳。
+RRF_SCORE_WEIGHT = 0.5
 
 
 def merge_hybrid_hits(
@@ -264,3 +266,67 @@ def merge_hybrid_hits(
             reasons.append("历史片段时效降权")
         final_hits.append(hit.model_copy(update={"score": score, "rerank_reasons": reasons}))
     return sorted(final_hits, key=lambda hit: hit.score, reverse=True)[:CANDIDATE_K]
+
+
+def merge_hybrid_hits_rrf(
+    plan: RetrievalPlan,
+    vector_hits: list[KnowledgeHit],
+    keyword_hits: list[KnowledgeHit],
+    bm25_hits: list[KnowledgeHit] | None = None,
+) -> list[KnowledgeHit]:
+    """三路 RRF 融合：向量 / 关键词 / BM25 各成一份 ranked list，按名次合并。
+
+    与 merge_hybrid_hits 的差别只在排序口径：
+    - merge_hybrid_hits：按「三路最高原始分 + 场景/时效权重」排序；
+    - 本函数：顺序由 RRF 名次分与三路最高原始分各占一半决定，
+      分数仍回填三路最高原始分再叠权重，
+      保证 RETRIEVAL_SCORE_THRESHOLD / LOW_CONFIDENCE_THRESHOLD 的口径不变。
+    """
+
+    from rag.fusion import rrf_fuse  # 局部导入，避免与 fusion 模块形成循环依赖
+
+    channels = (
+        (vector_hits, "vector_score"),
+        (keyword_hits, "keyword_score"),
+        (bm25_hits or [], "bm25_score"),
+    )
+    ranked_lists: list[list[KnowledgeHit]] = []
+    best_score: dict[str, float] = {}
+    for hits, attr in channels:
+        if not hits:
+            continue
+        ranked_lists.append(sorted(hits, key=lambda hit: getattr(hit, attr), reverse=True))
+        for hit in hits:
+            chunk_id = hit.chunk.chunk_id
+            best_score[chunk_id] = max(best_score.get(chunk_id, 0.0), getattr(hit, attr))
+
+    if not ranked_lists:
+        return []
+
+    fused = rrf_fuse(ranked_lists)
+    max_raw = max(best_score.values()) or 1.0
+    scored: list[tuple[float, KnowledgeHit]] = []
+    for hit in fused:
+        chunk_id = hit.chunk.chunk_id
+        route_boost = (
+            SCENE_ROUTE_BOOST
+            if plan.scene != "unknown" and hit.chunk.topic and hit.chunk.topic in plan.allowed_topics
+            else 0.0
+        )
+        freshness_boost = (
+            FRESHNESS_BOOST_ACTIVE if hit.chunk.effective_status == "active" else FRESHNESS_BOOST_HISTORICAL
+        )
+        # RRF 名次分与三路最高原始分各占一半：保留多路互补，又不丢单路分数差距。
+        raw_norm = best_score.get(chunk_id, 0.0) / max_raw
+        combined = RRF_SCORE_WEIGHT * hit.score + (1 - RRF_SCORE_WEIGHT) * raw_norm
+        combined += route_boost + freshness_boost
+        base_score = best_score.get(chunk_id, hit.score)
+        score = round(max(0.0, min(1.0, base_score + route_boost + freshness_boost)), 3)
+        reasons = [f"{source}召回" for source in hit.sources if source != "fusion"]
+        if route_boost:
+            reasons.append(f"{plan.scene}场景主题命中")
+        if hit.chunk.effective_status == "historical":
+            reasons.append("历史片段时效降权")
+        scored.append((combined, hit.model_copy(update={"score": score, "rerank_reasons": reasons})))
+    scored.sort(key=lambda item: item[0], reverse=True)
+    return [hit for _, hit in scored][:CANDIDATE_K]

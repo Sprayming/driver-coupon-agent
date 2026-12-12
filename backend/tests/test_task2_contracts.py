@@ -47,11 +47,12 @@ def test_tr2_1_knowledge_chunk_new_fields_have_defaults():
     assert chunk.effective_status == "active"
 
 
-def test_tr2_2_platform_switches_default_off():
-    # pytest 不加载环境变量；平台开关缺省必须全部为 False（行为等同旧链路）。
+def test_tr2_2_platform_switches_defaults():
+    # pytest 不加载环境变量；生命周期/RBAC/多子查询融合缺省关闭，行为等同旧链路。
     assert settings.KNOWLEDGE_LIFECYCLE_ENABLED is False
     assert settings.RBAC_ENABLED is False
-    assert settings.BM25_ENABLED is False
+    # 三路召回（向量 + 关键词 + BM25）默认开启；需要回退两路对比时设 AGENT_BM25_ENABLED=false。
+    assert settings.BM25_ENABLED is True
     assert settings.RAG_FUSION_ENABLED is False
     assert settings.ADMIN_TOKEN == "dev-admin-token"
     assert settings.FUSION_QUERY_COUNT == 3
